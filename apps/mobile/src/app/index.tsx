@@ -1,4 +1,5 @@
 import { formatHoursMinutes } from '@gradeline/core';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,112 +11,39 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BigButton, CompanyBadge } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { confirm, notify } from '@/lib/dialogs';
+import { fetchClockData, type ClockData, type Job } from '@/lib/clock';
 import { supabase } from '@/lib/supabase';
 import { colors, spacing } from '@/lib/theme';
 
 /**
- * Clock screen (first version).
+ * Home / clock screen.
  *
- * Shows whether you're on the clock. When you're not, it lists the jobs at the
- * companies you work for; tap one to clock in. When you are, it shows the job
- * and how long you've been on, with a Clock Out button.
- *
- * Coming next (docs/first-steps.md, Step 8): cost codes, equipment, GPS
- * stamps, foreman crew clock-in, breaks, offline mode.
+ * Clocked out: lists the jobs at the companies you work for. Tap one to clock in.
+ * Clocked in: shows the job, task and machine and how long you've been on,
+ * with "Switch job or task" and "Clock out".
  */
-
-interface Company {
-  id: string;
-  short_name: string;
-  color: string;
-}
-
-interface Employment {
-  id: string;
-  company_id: string;
-  companies: Company | null;
-}
-
-interface Job {
-  id: string;
-  company_id: string;
-  number: string | null;
-  name: string;
-  address: string | null;
-}
-
-interface OpenEntry {
-  id: string;
-  company_id: string;
-  clock_in: string;
-  jobs: { number: string | null; name: string } | null;
-}
-
-interface ClockData {
-  name: string;
-  employments: Employment[];
-  jobs: Job[];
-  openEntry: OpenEntry | null;
-}
-
-/** Loads everything the clock screen shows. Row-level security limits it to the signed-in person. */
-async function fetchClockData(userId: string): Promise<ClockData> {
-  const [profile, employmentResult] = await Promise.all([
-    supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle(),
-    supabase
-      .from('employments')
-      .select('id, company_id, companies(id, short_name, color)')
-      .eq('user_id', userId)
-      .eq('active', true),
-  ]);
-
-  const employments = (employmentResult.data ?? []) as unknown as Employment[];
-  const companyIds = employments.map((e) => e.company_id);
-  const employmentIds = employments.map((e) => e.id);
-
-  const [jobResult, openResult] = await Promise.all([
-    supabase
-      .from('jobs')
-      .select('id, company_id, number, name, address')
-      .in('company_id', companyIds)
-      .in('status', ['active', 'scheduled'])
-      .order('number'),
-    supabase
-      .from('time_entries')
-      .select('id, company_id, clock_in, jobs(number, name)')
-      .in('employment_id', employmentIds)
-      .eq('status', 'open')
-      .order('clock_in')
-      .limit(1)
-      .maybeSingle(),
-  ]);
-
-  return {
-    name: profile.data?.full_name ?? '',
-    employments,
-    jobs: (jobResult.data ?? []) as Job[],
-    openEntry: (openResult.data ?? null) as unknown as OpenEntry | null,
-  };
-}
-
 export default function ClockScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
 
   const [data, setData] = useState<ClockData | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
-  const load = useCallback(async () => {
-    if (userId) setData(await fetchClockData(userId));
-  }, [userId]);
-
-  useEffect(() => {
-    if (userId) fetchClockData(userId).then(setData);
-  }, [userId]);
+  // Reload every time this screen comes back into view (e.g. after clocking in).
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      fetchClockData(userId).then((next) => {
+        setData(next);
+        setSwitching(false);
+        setNow(Date.now());
+      });
+    }, [userId]),
+  );
 
   // Tick every 30 seconds so the "on the clock" time stays current.
   useEffect(() => {
@@ -123,51 +51,12 @@ export default function ClockScreen() {
     return () => clearInterval(timer);
   }, []);
 
-  const name = data?.name ?? '';
-  const employments = data?.employments ?? [];
-  const jobs = data?.jobs ?? [];
-  const openEntry = data?.openEntry ?? null;
-
-  const companyFor = (companyId: string) =>
-    employments.find((e) => e.company_id === companyId)?.companies ?? null;
-
-  async function clockIn(job: Job) {
-    const employment = employments.find((e) => e.company_id === job.company_id);
-    if (!employment) return;
-    setBusy(true);
-    const { error } = await supabase.from('time_entries').insert({
-      company_id: job.company_id,
-      employment_id: employment.id,
-      job_id: job.id,
-      clock_in: new Date().toISOString(),
-    });
-    setBusy(false);
-    if (error) {
-      notify('Could not clock in', error.message);
-      return;
-    }
-    await load();
-  }
-
-  async function clockOut() {
-    if (!openEntry) return;
-    setBusy(true);
-    const { error } = await supabase
-      .from('time_entries')
-      .update({ clock_out: new Date().toISOString(), status: 'submitted' })
-      .eq('id', openEntry.id);
-    setBusy(false);
-    if (error) {
-      notify('Could not clock out', error.message);
-      return;
-    }
-    await load();
-  }
-
-  async function confirmClockIn(job: Job) {
-    const ok = await confirm('Clock in?', `${job.number ?? ''} ${job.name}`.trim(), 'Clock in');
-    if (ok) await clockIn(job);
-  }
+  const refresh = useCallback(async () => {
+    if (!userId) return;
+    setRefreshing(true);
+    setData(await fetchClockData(userId));
+    setRefreshing(false);
+  }, [userId]);
 
   if (!data) {
     return (
@@ -177,19 +66,48 @@ export default function ClockScreen() {
     );
   }
 
+  const { name, employments, jobs, openEntry, rejected } = data;
+  const companyFor = (companyId: string) =>
+    employments.find((e) => e.company_id === companyId)?.companies ?? null;
+
+  function openJob(job: Job) {
+    router.push({
+      pathname: '/clock-in',
+      params: switching && openEntry ? { jobId: job.id, switchFrom: openEntry.id } : { jobId: job.id },
+    });
+  }
+
   const header = (
-    <View style={styles.header}>
-      <View>
-        <Text style={styles.title}>Hi, {name.split(' ')[0] || 'there'}</Text>
-        <Text style={styles.muted}>{openEntry ? 'You are on the clock' : 'You are clocked out'}</Text>
+    <View>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.title}>Hi, {name.split(' ')[0] || 'there'}</Text>
+          <Text style={styles.muted}>{openEntry ? 'You are on the clock' : 'You are clocked out'}</Text>
+        </View>
+        <Pressable onPress={() => supabase.auth.signOut()} hitSlop={12}>
+          <Text style={styles.link}>Sign out</Text>
+        </Pressable>
       </View>
-      <Pressable onPress={() => supabase.auth.signOut()} hitSlop={12}>
-        <Text style={styles.link}>Sign out</Text>
-      </Pressable>
+      {rejected.length > 0 && (
+        <View style={styles.warning}>
+          <Text style={styles.warningTitle}>
+            The office sent back {rejected.length === 1 ? '1 time entry' : `${rejected.length} time entries`}
+          </Text>
+          {rejected.slice(0, 3).map((entry) => (
+            <Text key={entry.id} style={styles.warningText}>
+              {new Date(entry.clock_in).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
+              {' · '}
+              {entry.jobs?.number} {entry.jobs?.name}
+              {entry.review_note ? `: “${entry.review_note}”` : ''}
+            </Text>
+          ))}
+          <Text style={styles.warningText}>Talk to the office to fix it.</Text>
+        </View>
+      )}
     </View>
   );
 
-  if (openEntry) {
+  if (openEntry && !switching) {
     const company = companyFor(openEntry.company_id);
     const minutes = Math.max(0, Math.floor((now - new Date(openEntry.clock_in).getTime()) / 60_000));
     return (
@@ -200,25 +118,35 @@ export default function ClockScreen() {
           <Text style={styles.jobName}>
             {openEntry.jobs?.number} {openEntry.jobs?.name}
           </Text>
+          {openEntry.cost_codes && (
+            <Text style={styles.detail}>
+              Task: {openEntry.cost_codes.name} ({openEntry.cost_codes.code})
+            </Text>
+          )}
+          {openEntry.equipment && (
+            <Text style={styles.detail}>
+              Machine: {openEntry.equipment.unit_number} {openEntry.equipment.name}
+            </Text>
+          )}
           <Text style={styles.muted}>
             Since{' '}
-            {new Date(openEntry.clock_in).toLocaleTimeString([], {
-              hour: 'numeric',
-              minute: '2-digit',
-            })}
+            {new Date(openEntry.clock_in).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
           </Text>
           <Text style={styles.elapsed}>{formatHoursMinutes(minutes)}</Text>
         </View>
-        <Pressable
-          style={[styles.bigButton, { backgroundColor: colors.danger }]}
-          onPress={clockOut}
-          disabled={busy}>
-          {busy ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.bigButtonText}>Clock out</Text>
-          )}
-        </Pressable>
+        <View style={{ gap: spacing.md }}>
+          <BigButton label="Switch job or task" onPress={() => setSwitching(true)} />
+          <BigButton
+            label="Clock out"
+            color={colors.danger}
+            onPress={() =>
+              router.push({
+                pathname: '/clock-out',
+                params: { entryId: openEntry.id, clockIn: openEntry.clock_in },
+              })
+            }
+          />
+        </View>
       </SafeAreaView>
     );
   }
@@ -231,7 +159,16 @@ export default function ClockScreen() {
         ListHeaderComponent={
           <>
             {header}
-            <Text style={styles.sectionTitle}>Tap a job to clock in</Text>
+            {switching ? (
+              <View style={styles.switchBar}>
+                <Text style={styles.sectionTitle}>Switch to which job?</Text>
+                <Pressable onPress={() => setSwitching(false)} hitSlop={12}>
+                  <Text style={styles.link}>Cancel</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <Text style={styles.sectionTitle}>Tap a job to clock in</Text>
+            )}
           </>
         }
         ListEmptyComponent={
@@ -241,19 +178,11 @@ export default function ClockScreen() {
               : 'No active jobs.'}
           </Text>
         }
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              load().finally(() => setRefreshing(false));
-            }}
-          />
-        }
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         renderItem={({ item: job }) => {
           const company = companyFor(job.company_id);
           return (
-            <Pressable style={styles.jobRow} onPress={() => confirmClockIn(job)} disabled={busy}>
+            <Pressable style={styles.jobRow} onPress={() => openJob(job)}>
               {company && <CompanyBadge company={company} />}
               <View style={{ flex: 1 }}>
                 <Text style={styles.jobName}>
@@ -261,19 +190,12 @@ export default function ClockScreen() {
                 </Text>
                 {job.address && <Text style={styles.muted}>{job.address}</Text>}
               </View>
+              <Text style={styles.chevron}>›</Text>
             </Pressable>
           );
         }}
       />
     </SafeAreaView>
-  );
-}
-
-function CompanyBadge({ company }: { company: Company }) {
-  return (
-    <View style={[styles.badge, { backgroundColor: company.color }]}>
-      <Text style={styles.badgeText}>{company.short_name}</Text>
-    </View>
   );
 }
 
@@ -288,6 +210,7 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 26, fontWeight: '800', color: colors.text },
   muted: { fontSize: 15, color: colors.muted },
+  detail: { fontSize: 16, color: colors.text },
   link: { fontSize: 16, color: colors.muted, textDecorationLine: 'underline' },
   sectionTitle: {
     fontSize: 17,
@@ -296,6 +219,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.sm,
   },
+  switchBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    paddingRight: spacing.md,
+  },
+  warning: {
+    backgroundColor: '#FEF3C7',
+    borderColor: '#D97706',
+    borderWidth: 1,
+    borderRadius: 10,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  warningTitle: { fontSize: 16, fontWeight: '800', color: '#78350F' },
+  warningText: { fontSize: 15, color: '#78350F' },
   jobRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -307,6 +248,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     minHeight: 64,
   },
+  chevron: { fontSize: 28, color: colors.muted },
   jobName: { fontSize: 17, fontWeight: '600', color: colors.text },
   card: {
     backgroundColor: colors.card,
@@ -317,13 +259,4 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   elapsed: { fontSize: 48, fontWeight: '800', color: colors.success, marginTop: spacing.sm },
-  bigButton: {
-    marginHorizontal: spacing.md,
-    borderRadius: 12,
-    paddingVertical: 22,
-    alignItems: 'center',
-  },
-  bigButtonText: { color: '#fff', fontSize: 22, fontWeight: '800' },
-  badge: { borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3 },
-  badgeText: { color: '#fff', fontWeight: '800', fontSize: 12 },
 });

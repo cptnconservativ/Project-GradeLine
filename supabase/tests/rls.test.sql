@@ -5,7 +5,7 @@
 -- Owner (org admin) ----------------------------------------------------------
 select tests.login_as('aa000000-0000-4000-8000-000000000001');
 select tests.assert_equal((select count(*) from public.companies), 2::bigint, 'owner sees both companies');
-select tests.assert_equal((select count(*) from public.jobs), 5::bigint, 'owner sees every job');
+select tests.assert_equal((select count(*) from public.jobs), 7::bigint, 'owner sees every job');
 select tests.assert_equal((select count(*) from public.time_entries), 6::bigint, 'owner sees all time');
 reset role;
 

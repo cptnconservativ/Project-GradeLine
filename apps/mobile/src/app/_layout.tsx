@@ -19,6 +19,8 @@ function RootNavigator() {
       {/* Signed-in screens */}
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="clock-in" />
+        <Stack.Screen name="clock-out" />
       </Stack.Protected>
       {/* Signed-out screens */}
       <Stack.Protected guard={!session}>

@@ -32,6 +32,12 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "GradeLine records your location only when you clock in and out, so the office can confirm you were at the job site. It never tracks you off the clock."
+        }
       ]
     ],
     "experiments": {
