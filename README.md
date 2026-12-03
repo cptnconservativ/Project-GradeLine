@@ -4,5 +4,6 @@ Job management for contractors, trades and sub-consultants: employee time tracki
 
 ## Planning documents
 
+- [Internal rollout plan](docs/internal-rollout.md): **current plan.** Internal-first build for Professional Excavating, Inc. and Boom Construction Inc.: multi-company design, company-specific requirements, revised phases, open questions
 - [Market research](docs/market-research.md): market size, competitors (Buildertrend, JobTread, Procore and others), target customers, integration landscape, pricing hypothesis, risks
 - [Product roadmap](docs/roadmap.md): 24-month phased plan, MVP scope, architecture, data model, team, go-to-market, KPIs

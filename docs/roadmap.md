@@ -2,6 +2,8 @@
 
 *Based on [market-research.md](./market-research.md). The plan covers 24 months from kickoff. Timelines assume the core team in §6. Scale them if the team is smaller.*
 
+> **Current status:** GradeLine is being built **internal-first** for Professional Excavating, Inc. and Boom Construction Inc. Until commercial launch, priorities, phases, the data model (multi-company) and team size follow [internal-rollout.md](./internal-rollout.md). This document is the long-term commercial plan.
+
 ---
 
 ## 1. Product vision
