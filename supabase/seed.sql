@@ -321,3 +321,15 @@ update public.time_entries set
   clock_out_latitude = 43.512400, clock_out_longitude = -96.684400, clock_out_accuracy_m = 20
 where job_id = 'f0000000-0000-4000-8000-000000000005'
   and employment_id = 'e0000000-0000-4000-8000-000000000007';    -- B-2602 carpenter: on site
+
+-- ---------------------------------------------------------------------------
+-- Sample schedule
+-- ---------------------------------------------------------------------------
+
+insert into public.schedule_items (company_id, job_id, title, start_date, end_date, assigned_to, percent_complete, phase) values
+  ('c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001', 'Sanitary sewer: MH 4 to MH 7',  '2026-11-30', '2026-12-04', 'Utility Crew 1',       60, 'Underground'),
+  ('c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001', 'Water main: Bluestem Ave',      '2026-12-07', '2026-12-11', 'Utility Crew 1',        0, 'Underground'),
+  ('c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000002', 'House dig: Lot 14',             '2026-12-08', '2026-12-08', 'Residential Dig Crew',  0, null),
+  ('c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000003', 'Building pad and subgrade',     '2026-11-30', '2026-12-10', null,                   40, 'Earthwork'),
+  ('c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004', 'Footings',                      '2026-12-14', '2026-12-18', 'Framing Crew',          0, 'Foundation'),
+  ('c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000005', 'Wall framing, main level',      '2026-11-30', '2026-12-04', 'Framing Crew',         75, 'Framing');
