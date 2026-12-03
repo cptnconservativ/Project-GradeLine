@@ -1,0 +1,180 @@
+# GradeLine — Setup Guide (Start Here)
+
+This guide gets GradeLine running on your own computer, step by step. You don't need prior development experience. Each step says what to type and what you should see.
+
+> **Words you'll see**
+> - **Terminal**: the text window where you type commands. On Windows use **PowerShell** (or the terminal inside VS Code); on a Mac use **Terminal**.
+> - **Repository (repo)**: this project's folder of code, stored on GitHub.
+> - **Local database**: a private copy of the database that runs only on your computer, filled with fake demo data.
+
+---
+
+## 1. Install the tools (one time, ~30 minutes)
+
+Install these in order. Accept the default options unless noted.
+
+| Tool | What it's for | Where to get it |
+|---|---|---|
+| **Git** | Downloads and saves versions of the code | git-scm.com/downloads |
+| **Node.js 22 (LTS)** | Runs the code | nodejs.org (choose the **22.x LTS** version) |
+| **Docker Desktop** | Runs the local database | docker.com/products/docker-desktop. **Start it after installing** and leave it running |
+| **VS Code** | Code editor | code.visualstudio.com |
+| **Claude Code** | Your AI pair programmer | In VS Code: Extensions → search "Claude Code", or see claude.com/claude-code |
+| **Expo Go** (on your phone) | Runs the phone app during development | App Store / Google Play |
+
+Then open a terminal and turn on **pnpm** (the package manager this project uses):
+
+```bash
+corepack enable
+pnpm --version
+```
+
+You should see a version number like `10.28.0`. If `corepack` isn't found, run `npm install -g pnpm` instead.
+
+---
+
+## 2. Get the code (one time)
+
+```bash
+git clone https://github.com/cptnconservativ/Project-GradeLine.git
+cd Project-GradeLine
+```
+
+Then open the folder in VS Code: **File → Open Folder… → Project-GradeLine**. VS Code may suggest extensions; click **Install All**.
+
+---
+
+## 3. Install the project's packages
+
+In the terminal, inside the `Project-GradeLine` folder:
+
+```bash
+pnpm install
+```
+
+This downloads everything the apps need (a few minutes the first time). Run it again any time someone adds a package.
+
+---
+
+## 4. Start the local database
+
+Make sure **Docker Desktop is running**, then:
+
+```bash
+pnpm db:start
+```
+
+The first time, this downloads the database software (several minutes). When it finishes it prints a list of addresses and keys. You need two of them:
+
+- **API URL**: `http://127.0.0.1:54321`
+- **Publishable key**: a long value starting with `sb_publishable_`
+
+You can show these again any time with `pnpm exec supabase status`.
+
+It also gives you **Supabase Studio** at http://127.0.0.1:54323. That's a point-and-click view of the database, handy for looking at the demo data.
+
+---
+
+## 5. Connect the apps to the database
+
+Each app reads its settings from a file called `.env.local`. These files are **never** saved to GitHub.
+
+**Web app (office):**
+1. Copy `apps/web/.env.example` to a new file `apps/web/.env.local`.
+2. Replace `paste-the-publishable-key-here` with your publishable key.
+
+**Phone app:**
+1. Copy `apps/mobile/.env.example` to `apps/mobile/.env.local`.
+2. Paste the same publishable key.
+3. Change `127.0.0.1` to your **computer's local network address**, because on your phone `127.0.0.1` means the phone itself:
+   - Windows: run `ipconfig` and look for **IPv4 Address** (e.g. `192.168.1.25`)
+   - Mac: System Settings → Wi-Fi → Details → **IP address**
+
+   The line becomes something like `EXPO_PUBLIC_SUPABASE_URL=http://192.168.1.25:54321`.
+
+---
+
+## 6. Run the office web app
+
+```bash
+pnpm dev:web
+```
+
+Open http://localhost:3000 and sign in with a demo account. **Every demo password is `gradeline-demo`.**
+
+| Email | Who they are | What they should see |
+|---|---|---|
+| `owner@example.com` | Owner / group admin | Both companies |
+| `pei.office@example.com` | PEI office | PEI only; can approve PEI time |
+| `pei.foreman@example.com` | PEI foreman | PEI only; can clock in a crew |
+| `pei.operator@example.com` | PEI operator | PEI only; own time only |
+| `boom.admin@example.com` | Boom admin | Boom only |
+| `boom.super@example.com` | Boom superintendent | Boom only |
+| `boom.carpenter@example.com` | Boom carpenter | Boom only; own time only |
+| `both@example.com` | Laborer at **both** companies | Jobs from both |
+
+Stop the app with **Ctrl+C** in the terminal.
+
+---
+
+## 7. Run the phone app
+
+1. Your phone and computer must be on the **same Wi-Fi**.
+2. In a second terminal:
+   ```bash
+   pnpm dev:mobile
+   ```
+3. A QR code appears. **iPhone:** scan it with the Camera app. **Android:** scan it from inside Expo Go.
+4. Sign in with a demo account (e.g. `both@example.com` / `gradeline-demo`), tap a job and clock in.
+5. Refresh the web dashboard: the person shows up under **On the clock now**.
+
+**If the phone can't connect:** on Windows, allow Node.js and Docker through the firewall when asked (Private networks). Double-check the IP address in `apps/mobile/.env.local`, then stop (Ctrl+C) and restart `pnpm dev:mobile`.
+
+**If Expo Go says the project needs a different SDK version:** update Expo Go from the app store. This project uses Expo SDK 58.
+
+---
+
+## 8. Everyday commands
+
+Run these from the `Project-GradeLine` folder.
+
+| Command | What it does |
+|---|---|
+| `pnpm dev:web` | Run the office web app at http://localhost:3000 |
+| `pnpm dev:mobile` | Run the phone app (scan the QR code with your phone) |
+| `pnpm db:start` / `pnpm db:stop` | Start / stop the local database |
+| `pnpm db:reset` | Wipe the local database and rebuild it with fresh demo data |
+| `pnpm db:test` | Run the database security tests (who can see and change what) |
+| `pnpm check` | Run all type checks, lint and tests. **Run this before every commit** |
+
+---
+
+## 9. Working with Claude Code
+
+1. Open the project folder in VS Code and start Claude Code.
+2. Claude reads `CLAUDE.md` automatically. It contains the project rules: security on every table, tests for payroll math, no real employee data in the code.
+3. Ask for one small piece at a time, in plain words. For example:
+   > "Read docs/first-steps.md Step 8. Add cost code selection to the phone clock-in screen. Explain what you changed and how I can test it."
+4. After each change:
+   - **Try it yourself** in the web or phone app.
+   - Ask Claude to run `pnpm check`.
+   - **Commit** it (VS Code's Source Control panel, or ask Claude to commit). Small, frequent commits make mistakes easy to undo.
+5. When something breaks, paste the full error message to Claude and ask what it means.
+
+---
+
+## 10. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `pnpm db:start` says Docker isn't running | Open Docker Desktop and wait until it says it's running, then try again |
+| Web app shows "Missing Supabase settings" | Create `apps/web/.env.local` (Step 5), then restart `pnpm dev:web` |
+| Sign-in says the email and password don't match | Use a demo email from Step 6 with password `gradeline-demo`; if the database was wiped, run `pnpm db:reset` |
+| Port already in use | Another copy is already running. Close the other terminal, or restart your computer |
+| Anything else | Copy the full error message into Claude Code and ask |
+
+---
+
+## What's next
+
+The codebase is set up. Next, the GitHub, Apple and Google accounts in [first-steps.md](./first-steps.md) Step 3. When you're ready to put GradeLine online for real use, ask Claude to walk you through creating the **production** Supabase project and hosting. That step involves real employee data, so do it deliberately and not before the pilot plan is ready.

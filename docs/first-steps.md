@@ -94,20 +94,25 @@ Each test is a small throwaway prototype with a yes/no answer:
 
 ## Step 7: Set up the codebase (weeks 3–4)
 
+> **Status (Dec 2026): done.** The monorepo below exists with CI, a multi-company database with row-level security and tests, an office web dashboard, and a phone app that signs in and clocks in/out. See [setup-guide.md](./setup-guide.md) to run it.
+
 ```
 Project-GradeLine/
 ├─ apps/
 │  ├─ mobile/            Expo app (field: clock in, crew, jobs, photos)
 │  └─ web/               Next.js app (office: approval, jobs, dispatch, admin)
-├─ services/
-│  └─ qbd-connector/     QuickBooks Web Connector SOAP service (if building)
 ├─ packages/
-│  ├─ db/                Schema, migrations, row-level-security policies, seed data
-│  ├─ core/              Shared types, overtime/pay rules, validation, export builders
-│  └─ ui/                Shared design tokens/components
-├─ docs/                 Plans, ADRs
-└─ .github/workflows/    Lint, type-check, tests on every pull request
+│  └─ core/              Shared types, overtime/pay rules, export builders (with tests)
+├─ supabase/
+│  ├─ migrations/        Database schema and row-level-security policies
+│  ├─ seed.sql           Fake demo data
+│  └─ tests/             Database permission tests
+├─ scripts/              Test runner and helpers
+├─ docs/                 Plans and guides
+└─ .github/workflows/    Type check, lint, tests and build on every push
 ```
+
+Added later when needed: `services/qbd-connector/` (if the Step 6 test favors building the Web Connector service ourselves) and `packages/ui/` (shared components).
 
 Ground rules from day one:
 - **Pull requests with review** for every change; CI must pass (lint, type-check, tests).
@@ -120,6 +125,8 @@ Ground rules from day one:
 ## Step 8: Build the first slice (weeks 4–10)
 
 Build in this order. Each step is demo-able at the weekly review:
+
+> **Progress:** item 1 is done (with tests); items 3, 4 and 9 have a first version (job list, basic clock in/out without cost codes/GPS, "on the clock now" dashboard). The overtime calculation and a draft QuickBooks Desktop export for item 7 are in `packages/core` with tests.
 
 1. **Organization → Companies → Users → Employments → Roles**, with row-level security tests proving a PEI-only user cannot see Boom data
 2. **Import** employees, Customer:Jobs, service items and payroll items from the QuickBooks/Buildertrend exports

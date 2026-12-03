@@ -1,0 +1,61 @@
+# Runs on every push and pull request. A red X on GitHub means something
+# below failed: open the run to see which step and why.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    name: Type check, lint, tests, build
+    runs-on: ubuntu-latest
+
+    services:
+      # Plain PostgreSQL for the database security tests.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests (payroll and time math)
+        run: pnpm test
+
+      - name: Database security tests
+        run: pnpm db:test
+        env:
+          DB_TEST_FRESH: "1"
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+
+      - name: Build web app
+        run: pnpm --filter @gradeline/web build
+        env:
+          # Placeholders: the build only needs the variables to exist.
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
