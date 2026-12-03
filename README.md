@@ -23,7 +23,7 @@ Demo sign-in: `owner@example.com` / `gradeline-demo` (more accounts in the setup
 
 | Folder | What it is |
 |---|---|
-| `apps/web` | Office web app (Next.js): dashboard, and later timesheet approval, jobs, dispatch |
+| `apps/web` | Office web app (Next.js): dashboard, timesheet approval, jobs with plans/documents/schedule, Buildertrend import |
 | `apps/mobile` | Field phone app (Expo / React Native): sign in, clock in and out |
 | `packages/core` | Shared business rules: overtime, workweeks, QuickBooks export (with tests) |
 | `supabase/` | Database schema, security rules, demo data and security tests |

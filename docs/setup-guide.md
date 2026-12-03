@@ -115,6 +115,15 @@ Open http://localhost:3000 and sign in with a demo account. **Every demo passwor
 
 Stop the app with **Ctrl+C** in the terminal.
 
+### Try the Buildertrend import and job files
+
+- **Imports** (office staff and admins only): pick the company, pick *Time clock* or *Schedule (list view)*, and upload the file you exported from Buildertrend (Excel `.xlsx` or `.csv`; save old `.xls` files as `.xlsx` first). GradeLine finds the columns by their headings. If it can't, it asks you which column is which, and you can tick *Let me check which column is which* to choose them yourself.
+  - The review page shows any rows it couldn't read (with the row number), names it couldn't match (match them once and GradeLine remembers), Buildertrend hours vs GradeLine hours per person for the same days, hours by job, and hours by job and cost code.
+  - Importing the same rows twice is safe: rows already brought in are skipped. **Undo this import** removes everything that file brought in.
+  - Imported Buildertrend time is kept separate from GradeLine time. It is never sent to payroll.
+  - **Real exports contain real employee data.** Keep them in the git-ignored `data/` folder or outside the project, never in the repo.
+- **Jobs**: click a job to see its plans and documents, schedule and labor hours. Foremen, supervisors and office staff can upload files (up to 100 MB each) and add schedule items; everyone at that company can open the files; only office staff can delete them. Files are stored privately in Supabase Storage and open through a link that expires after two minutes.
+
 ---
 
 ## 7. Run the phone app

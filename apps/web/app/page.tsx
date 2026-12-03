@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -143,7 +144,11 @@ async function Dashboard() {
                   {companyJobs.map((job) => (
                     <tr key={job.id}>
                       <td className="px-4 py-2 font-mono">{job.number}</td>
-                      <td className="px-4 py-2">{job.name}</td>
+                      <td className="px-4 py-2">
+                        <Link href={`/jobs/${job.id}`} className="text-blue-700 underline">
+                          {job.name}
+                        </Link>
+                      </td>
                       <td className="px-4 py-2">{job.customers?.name}</td>
                       <td className="px-4 py-2 capitalize">{job.status.replace("_", " ")}</td>
                       <td className="px-4 py-2 text-slate-600">{job.address}</td>
