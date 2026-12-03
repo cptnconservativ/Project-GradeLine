@@ -1,6 +1,7 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "./login/actions";
+import { SiteHeader } from "./site-header";
 
 /**
  * Home dashboard: who is clocked in right now, and active jobs by company.
@@ -9,11 +10,14 @@ import { signOut } from "./login/actions";
  */
 export default function HomePage() {
   return (
-    <main className="mx-auto w-full max-w-6xl p-6">
-      <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
-        <Dashboard />
-      </Suspense>
-    </main>
+    <>
+      <SiteHeader current="dashboard" />
+      <main className="mx-auto w-full max-w-6xl p-6">
+        <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
+          <Dashboard />
+        </Suspense>
+      </main>
+    </>
   );
 }
 
@@ -46,6 +50,9 @@ interface OpenEntryRow {
 }
 
 async function Dashboard() {
+  // Per-person, per-request data: render at request time. (The Supabase client
+  // reads the clock to check the sign-in session.)
+  await connection();
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims.sub;
@@ -79,19 +86,12 @@ async function Dashboard() {
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">GradeLine</h1>
-          <p className="text-sm text-slate-600">
-            Signed in as {profileResult.data?.full_name ?? "unknown user"}
-          </p>
-        </div>
-        <form action={signOut}>
-          <button className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm">
-            Sign out
-          </button>
-        </form>
-      </header>
+      <div>
+        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <p className="text-sm text-slate-600">
+          Signed in as {profileResult.data?.full_name ?? "unknown user"}
+        </p>
+      </div>
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">On the clock now ({openEntries.length})</h2>

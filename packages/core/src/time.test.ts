@@ -3,6 +3,8 @@ import {
   addDays,
   formatDecimalHours,
   formatHoursMinutes,
+  utcToZonedTime,
+  zonedTimeToUtc,
   localDate,
   weekdayOf,
   workedMinutes,
@@ -63,5 +65,29 @@ describe("formatting", () => {
     expect(formatHoursMinutes(495)).toBe("8:15");
     expect(formatHoursMinutes(5)).toBe("0:05");
     expect(formatDecimalHours(495)).toBe("8.25");
+  });
+});
+
+describe("zonedTimeToUtc / utcToZonedTime", () => {
+  it("converts Central standard time (winter, UTC-6)", () => {
+    expect(zonedTimeToUtc("2026-12-01T07:00", "America/Chicago")).toBe("2026-12-01T13:00:00.000Z");
+  });
+
+  it("converts Central daylight time (summer, UTC-5)", () => {
+    expect(zonedTimeToUtc("2026-07-01T07:00", "America/Chicago")).toBe("2026-07-01T12:00:00.000Z");
+  });
+
+  it("converts Mountain time (west river)", () => {
+    expect(zonedTimeToUtc("2026-12-01T07:00", "America/Denver")).toBe("2026-12-01T14:00:00.000Z");
+  });
+
+  it("round-trips", () => {
+    const utc = "2026-03-09T01:30:00.000Z";
+    expect(zonedTimeToUtc(utcToZonedTime(utc, "America/Chicago"), "America/Chicago")).toBe(utc);
+    expect(utcToZonedTime("2026-12-01T13:00:00Z", "America/Chicago")).toBe("2026-12-01T07:00");
+  });
+
+  it("rejects bad input", () => {
+    expect(() => zonedTimeToUtc("12/01/2026 7:00", "America/Chicago")).toThrow();
   });
 });

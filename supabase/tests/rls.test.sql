@@ -136,7 +136,8 @@ reset role;
 select tests.assert_equal(
   (select count(*) from public.time_entry_events e
    join public.time_entries t on t.id = e.time_entry_id
-   where t.employment_id = 'e0000000-0000-4000-8000-000000000004' and e.action = 'update'),
+   where t.employment_id = 'e0000000-0000-4000-8000-000000000004' and e.action = 'update'
+     and e.new_values ->> 'status' = 'approved' and e.changed_by is not null),
   1::bigint, 'the approval was written to the audit trail');
 
 select tests.login_as('aa000000-0000-4000-8000-000000000002');
@@ -148,4 +149,23 @@ reset role;
 -- Signed-out visitors --------------------------------------------------------
 set local role anon;
 select tests.assert_refused($$ select count(*) from public.jobs $$, 'signed-out visitors cannot read anything');
+reset role;
+
+-- Office review notes ---------------------------------------------------------
+-- The office sends an entry back with a reason; the employee can't erase it.
+select tests.login_as('aa000000-0000-4000-8000-000000000002'); -- PEI office
+update public.time_entries set status = 'rejected', review_note = 'Wrong job'
+where employment_id = 'e0000000-0000-4000-8000-000000000081' and status = 'submitted';
+select tests.assert_equal(
+  (select count(*) from public.time_entries
+   where employment_id = 'e0000000-0000-4000-8000-000000000081' and status = 'rejected' and review_note = 'Wrong job'),
+  1::bigint, 'office can send time back with a note');
+
+select tests.login_as('aa000000-0000-4000-8000-000000000008'); -- the employee
+update public.time_entries set review_note = null, status = 'submitted'
+where employment_id = 'e0000000-0000-4000-8000-000000000081' and status = 'rejected';
+select tests.assert_equal(
+  (select review_note from public.time_entries
+   where employment_id = 'e0000000-0000-4000-8000-000000000081' and job_id = 'f0000000-0000-4000-8000-000000000002'),
+  'Wrong job'::text, 'employee cannot erase the office''s note');
 reset role;

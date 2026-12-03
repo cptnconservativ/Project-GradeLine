@@ -298,3 +298,26 @@ values
   ('c0000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000007', 'f0000000-0000-4000-8000-000000000005',
    'cd000000-0000-4000-8000-000000000013', null,
    '2026-12-01 07:00-06', '2026-12-01 15:30-06', 30, 'submitted', 'Wall framing, main level');
+
+-- GPS stamps on the sample time, so the timesheet screen shows on-site,
+-- off-site and "no GPS" examples.
+update public.time_entries set
+  clock_in_latitude = 43.481500, clock_in_longitude = -96.789000, clock_in_accuracy_m = 12,
+  clock_out_latitude = 43.481100, clock_out_longitude = -96.789600, clock_out_accuracy_m = 15
+where job_id = 'f0000000-0000-4000-8000-000000000001';           -- P-2601: on site
+
+update public.time_entries set
+  clock_in_latitude = 43.598300, clock_in_longitude = -96.716000, clock_in_accuracy_m = 10,
+  clock_out_latitude = 43.597900, clock_out_longitude = -96.716400, clock_out_accuracy_m = 10
+where job_id = 'f0000000-0000-4000-8000-000000000003';           -- P-2603: on site
+
+update public.time_entries set
+  clock_in_latitude = 43.481200, clock_in_longitude = -96.789400, clock_in_accuracy_m = 8,
+  clock_out_latitude = 43.479800, clock_out_longitude = -96.791000, clock_out_accuracy_m = 8
+where job_id = 'f0000000-0000-4000-8000-000000000002';           -- P-2602: clocked in down the street
+
+update public.time_entries set
+  clock_in_latitude = 43.512200, clock_in_longitude = -96.684600, clock_in_accuracy_m = 20,
+  clock_out_latitude = 43.512400, clock_out_longitude = -96.684400, clock_out_accuracy_m = 20
+where job_id = 'f0000000-0000-4000-8000-000000000005'
+  and employment_id = 'e0000000-0000-4000-8000-000000000007';    -- B-2602 carpenter: on site

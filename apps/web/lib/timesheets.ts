@@ -1,0 +1,264 @@
+import {
+  addDays,
+  calculateWeeklyOvertime,
+  localDate,
+  timesheetFlags,
+  workedMinutes,
+  workweekStart,
+  zonedTimeToUtc,
+  type FlagResult,
+  type OvertimeMode,
+  type OvertimeResult,
+  type TimeEntryStatus,
+  type Weekday,
+} from "@gradeline/core";
+import type { createClient } from "@/lib/supabase/server";
+
+/**
+ * Loads one company's time for one workweek, with overtime and review flags.
+ * Used by the timesheet approval page and the payroll export. Row-level
+ * security decides what the signed-in person can see.
+ */
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+export interface TimesheetCompany {
+  id: string;
+  name: string;
+  short_name: string;
+  color: string;
+  time_zone: string;
+  workweek_starts_on: Weekday;
+  qb_company_name: string | null;
+  qb_regular_payroll_item: string;
+  qb_overtime_payroll_item: string;
+}
+
+export interface TimesheetEntry {
+  id: string;
+  companyId: string;
+  userId: string;
+  employeeName: string;
+  qbEmployeeName: string | null;
+  clockIn: string;
+  clockOut: string | null;
+  breakMinutes: number;
+  status: TimeEntryStatus;
+  notes: string | null;
+  reviewNote: string | null;
+  job: { number: string | null; name: string; qbCustomerJob: string | null } | null;
+  costCode: { code: string; name: string; qbServiceItem: string | null } | null;
+  equipment: string | null;
+  /** Local work date (YYYY-MM-DD) in the company's time zone. */
+  workDate: string;
+  workedMinutes: number;
+  overtimeMinutes: number;
+  flags: FlagResult[];
+}
+
+export interface EmployeeWeek {
+  userId: string;
+  name: string;
+  entries: TimesheetEntry[];
+  regularMinutes: number;
+  overtimeMinutes: number;
+  /** Hours this person worked at the group's other company this week (combined overtime only). */
+  otherCompanyMinutes: number;
+}
+
+export interface Timesheet {
+  companies: TimesheetCompany[];
+  company: TimesheetCompany;
+  weekStart: string;
+  overtimeMode: OvertimeMode;
+  canApprove: boolean;
+  employees: EmployeeWeek[];
+}
+
+const ENTRY_FIELDS = `
+  id, company_id, clock_in, clock_out, break_minutes, status, notes, review_note, cost_code_id,
+  clock_in_latitude, clock_in_longitude, clock_in_accuracy_m,
+  clock_out_latitude, clock_out_longitude, clock_out_accuracy_m,
+  jobs(number, name, job_type, latitude, longitude, geofence_radius_m, qb_customer_job),
+  cost_codes(code, name, qb_service_item),
+  equipment(unit_number),
+  employments(user_id, qb_employee_name, profiles(full_name))
+`;
+
+interface EntryRow {
+  id: string;
+  company_id: string;
+  clock_in: string;
+  clock_out: string | null;
+  break_minutes: number;
+  status: TimeEntryStatus;
+  notes: string | null;
+  review_note: string | null;
+  cost_code_id: string | null;
+  clock_in_latitude: number | null;
+  clock_in_longitude: number | null;
+  clock_in_accuracy_m: number | null;
+  clock_out_latitude: number | null;
+  clock_out_longitude: number | null;
+  clock_out_accuracy_m: number | null;
+  jobs: {
+    number: string | null;
+    name: string;
+    job_type: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    geofence_radius_m: number;
+    qb_customer_job: string | null;
+  } | null;
+  cost_codes: { code: string; name: string; qb_service_item: string | null } | null;
+  equipment: { unit_number: string } | null;
+  employments: {
+    user_id: string;
+    qb_employee_name: string | null;
+    profiles: { full_name: string } | null;
+  } | null;
+}
+
+const toNumber = (v: number | string | null) => (v === null ? null : Number(v));
+
+function location(lat: number | null, lng: number | null, accuracy: number | null) {
+  if (lat === null || lng === null) return null;
+  return { latitude: Number(lat), longitude: Number(lng), accuracyMeters: toNumber(accuracy) };
+}
+
+/** A safe "YYYY-MM-DD", or null. */
+export function parseWeek(value: string | string[] | undefined): string | null {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
+export async function loadTimesheet(
+  supabase: Supabase,
+  request: { companyId?: string; week?: string | null },
+): Promise<Timesheet | { error: string }> {
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims.sub;
+  if (!userId) return { error: "You are signed out." };
+
+  const [companiesResult, profileResult, rolesResult, orgResult] = await Promise.all([
+    supabase
+      .from("companies")
+      .select(
+        "id, name, short_name, color, time_zone, workweek_starts_on, qb_company_name, qb_regular_payroll_item, qb_overtime_payroll_item",
+      )
+      .order("name"),
+    supabase.from("profiles").select("is_org_admin").eq("id", userId).maybeSingle(),
+    supabase.from("employments").select("company_id, role").eq("user_id", userId).eq("active", true),
+    supabase.from("organizations").select("overtime_mode").maybeSingle(),
+  ]);
+  if (companiesResult.error) return { error: companiesResult.error.message };
+
+  const isOrgAdmin = profileResult.data?.is_org_admin ?? false;
+  const roles = new Map((rolesResult.data ?? []).map((r) => [r.company_id as string, r.role as string]));
+  const supervises = (id: string) => isOrgAdmin || ["admin", "office", "foreman"].includes(roles.get(id) ?? "");
+
+  const companies = ((companiesResult.data ?? []) as TimesheetCompany[]).filter((c) => supervises(c.id));
+  if (companies.length === 0) {
+    return { error: "Timesheets are for office staff, admins and foremen." };
+  }
+  const company = companies.find((c) => c.id === request.companyId) ?? companies[0]!;
+  const canApprove = isOrgAdmin || ["admin", "office"].includes(roles.get(company.id) ?? "");
+  const overtimeMode = (orgResult.data?.overtime_mode ?? "per_employer") as OvertimeMode;
+
+  const tz = company.time_zone;
+  const weekStart = workweekStart(
+    request.week ?? localDate(new Date(), tz),
+    company.workweek_starts_on,
+  );
+  const from = zonedTimeToUtc(`${weekStart}T00:00`, tz);
+  const to = zonedTimeToUtc(`${addDays(weekStart, 7)}T00:00`, tz);
+
+  // All visible companies are loaded so combined overtime can count hours at
+  // both. Only this company's entries are shown.
+  const { data, error } = await supabase
+    .from("time_entries")
+    .select(ENTRY_FIELDS)
+    .gte("clock_in", from)
+    .lt("clock_in", to)
+    .order("clock_in");
+  if (error) return { error: error.message };
+  const rows = (data ?? []) as unknown as EntryRow[];
+
+  const overtime = new Map<string, OvertimeResult>(
+    calculateWeeklyOvertime(
+      rows.map((r) => ({
+        id: r.id,
+        userId: r.employments?.user_id ?? "",
+        companyId: r.company_id,
+        clockIn: r.clock_in,
+        clockOut: r.clock_out,
+        breakMinutes: r.break_minutes,
+      })),
+      { mode: overtimeMode, timeZone: tz, weekStartsOn: company.workweek_starts_on },
+    ).map((r) => [r.entryId, r]),
+  );
+
+  const byUser = new Map<string, EmployeeWeek>();
+  for (const r of rows) {
+    const uid = r.employments?.user_id ?? "unknown";
+    const name = r.employments?.profiles?.full_name ?? "Unknown";
+    const week = byUser.get(uid) ?? {
+      userId: uid,
+      name,
+      entries: [],
+      regularMinutes: 0,
+      overtimeMinutes: 0,
+      otherCompanyMinutes: 0,
+    };
+    byUser.set(uid, week);
+    const ot = overtime.get(r.id);
+
+    if (r.company_id !== company.id) {
+      week.otherCompanyMinutes += ot?.workedMinutes ?? 0;
+      continue;
+    }
+
+    week.regularMinutes += ot?.regularMinutes ?? 0;
+    week.overtimeMinutes += ot?.overtimeMinutes ?? 0;
+    const job = r.jobs;
+    week.entries.push({
+      id: r.id,
+      companyId: r.company_id,
+      userId: uid,
+      employeeName: name,
+      qbEmployeeName: r.employments?.qb_employee_name ?? null,
+      clockIn: r.clock_in,
+      clockOut: r.clock_out,
+      breakMinutes: r.break_minutes,
+      status: r.status,
+      notes: r.notes,
+      reviewNote: r.review_note,
+      job: job ? { number: job.number, name: job.name, qbCustomerJob: job.qb_customer_job } : null,
+      costCode: r.cost_codes
+        ? { code: r.cost_codes.code, name: r.cost_codes.name, qbServiceItem: r.cost_codes.qb_service_item }
+        : null,
+      equipment: r.equipment?.unit_number ?? null,
+      workDate: localDate(r.clock_in, tz),
+      workedMinutes: r.clock_out ? workedMinutes(r.clock_in, r.clock_out, r.break_minutes) : 0,
+      overtimeMinutes: ot?.overtimeMinutes ?? 0,
+      flags: timesheetFlags({
+        clockIn: r.clock_in,
+        clockOut: r.clock_out,
+        breakMinutes: r.break_minutes,
+        costCodeId: r.cost_code_id,
+        clockInLocation: location(r.clock_in_latitude, r.clock_in_longitude, r.clock_in_accuracy_m),
+        clockOutLocation: location(r.clock_out_latitude, r.clock_out_longitude, r.clock_out_accuracy_m),
+        site:
+          job && job.latitude !== null && job.longitude !== null
+            ? { latitude: Number(job.latitude), longitude: Number(job.longitude), radiusMeters: job.geofence_radius_m }
+            : null,
+        isOverheadJob: job?.job_type === "overhead",
+      }),
+    });
+  }
+
+  const employees = [...byUser.values()]
+    .filter((e) => e.entries.length > 0)
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  return { companies, company, weekStart, overtimeMode, canApprove, employees };
+}

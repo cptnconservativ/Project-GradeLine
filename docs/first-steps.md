@@ -126,7 +126,7 @@ Ground rules from day one:
 
 Build in this order. Each step is demo-able at the weekly review:
 
-> **Progress:** item 1 is done (with tests); items 3, 4 and 9 have a first version (job list, basic clock in/out without cost codes/GPS, "on the clock now" dashboard). The overtime calculation and a draft QuickBooks Desktop export for item 7 are in `packages/core` with tests.
+> **Progress (Dec 2026):** item 1 done. Item 3 has a first version (job list, Shop / Yard job for non-job time). Item 4 is done except offline mode: clock in with task (cost code) and machine, one GPS reading at clock-in/out, switch job or task mid-day, unpaid break and note at clock-out. Item 6 is done: weekly timesheet approval with overtime, review flags (off-site, no GPS, no task, long shift, forgot to clock out), approve, send back with a note, and edits with a required reason (all in the audit trail). Item 9 has a first version. Next: item 5 (foreman crew clock-in), item 7 (payroll export screen; the IIF builder is in `packages/core`), then item 8. Cost code lists are drafts for review in `docs/review/`.
 
 1. **Organization → Companies → Users → Employments → Roles**, with row-level security tests proving a PEI-only user cannot see Boom data
 2. **Import** employees, Customer:Jobs, service items and payroll items from the QuickBooks/Buildertrend exports
