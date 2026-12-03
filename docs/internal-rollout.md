@@ -15,6 +15,20 @@
 | Who does the work | Own crews, operators, equipment and trucks | Own superintendents and carpenters plus many subs |
 | How they get paid | Lump sum, **unit price** (LF of pipe, CY of excavation, tons of stone), T&M; public pay applications | Lump sum, cost-plus, **AIA progress billing**, construction-loan draws (residential) |
 
+### Current setup (confirmed)
+
+| | Both companies |
+|---|---|
+| Employees | ~20 each, ~40 total; some work jobs for the other company |
+| Accounting | **QuickBooks Desktop** today (one file per company), **moving to QuickBooks Online within ~18 months** |
+| Payroll | **QuickBooks Payroll** |
+| Project tracking and timekeeping | **Buildertrend** (all employees) |
+| Billing between the companies | At the **standard price lists**, same as any client |
+| Devices | Personal phones, company-paid (BYOD); iPhone and Android |
+| Language | English only for now |
+| Location | **South Dakota** |
+| Prevailing wage | Minimal; most public infrastructure work is private development that is dedicated to the municipality |
+
 **The two companies work together.** PEI is likely the site-work sub on many Boom jobs. The app should treat this as two companies working on **linked jobs**, each keeping its own costs and books, and record it once rather than entering everything twice.
 
 ---
@@ -46,9 +60,11 @@ Organization (the ownership group: one login, one admin console)
 | Case | How GradeLine handles it |
 |---|---|
 | Employee of PEI works a PEI job | Normal: time goes to PEI payroll and the PEI job |
-| Employee of PEI is loaned to a Boom job | Time stays on **PEI payroll** (the employer). The hours are also charged to the Boom job at a set **intercompany rate**. GradeLine produces an intercompany bill/invoice report (and, later, synced entries) |
-| Person employed by both companies | Two employment records. When clocking in, the job determines which company pays. Overtime is calculated **per employer** (configurable, since joint-employer OT rules may require combining hours, so confirm with your CPA) |
-| Equipment owned by PEI used on a Boom job | Equipment hours are charged to the Boom job at the internal equipment rate, and an intercompany charge is produced |
+| Employee of PEI works a Boom job | Time stays on **PEI payroll** (the employer). PEI bills Boom at **PEI's standard price list**, as for any client. In GradeLine, Boom is a **customer of PEI**, and the work is a PEI job (usually T&M) linked to the Boom job |
+| Person employed by both companies | Two employment records. When clocking in, the job determines which company pays. Overtime is calculated **per employer** by default, with an option to combine hours, because related companies under common control can count as joint employers under the FLSA. **Confirm the treatment with your CPA** |
+| Equipment owned by PEI used on a Boom job | Equipment hours go on the PEI job and are billed at PEI's equipment rates on its price list |
+
+**Price lists (Phase 1 for T&M, used in Phase 2 billing):** each company keeps its own rate sheet, with labor classes (operator, laborer, foreman, carpenter, truck driver…) and equipment rates (hour/day, with or without operator). Approved time and equipment hours on a T&M job are priced from the sheet automatically, giving a ready-to-review T&M invoice for Boom or any outside client. Because work between the companies is billed like any other client, there are **no special intercompany accounting entries**.
 
 ### 2.3 Linked jobs (PEI as the site sub to Boom)
 
@@ -59,10 +75,43 @@ Organization (the ownership group: one login, one admin console)
 
 ---
 
+## 2A. Accounting and payroll strategy (QuickBooks Desktop → Online)
+
+Both companies use QuickBooks Desktop and QuickBooks Payroll today and plan to move to QuickBooks Online within ~18 months. **Build GradeLine for QuickBooks Online and connect to Desktop only as needed to cover the transition.**
+
+| Period | QuickBooks | What GradeLine does |
+|---|---|---|
+| **Phase 1 (months 1–4)** | Desktop | **Time → QuickBooks Desktop Payroll** only. Approved hours per employee, per job (Customer:Job), per payroll item and service item go to Desktop as **timesheet data** (TimeTracking) through the Web Connector, with an **IIF export as a backup**. Lists (employees, customers/jobs, service items) are imported one way from Desktop. **No invoice or bill sync to Desktop.** Office staff keep billing in Desktop as they do today |
+| **Phases 2–3 (months 4–12)** | Desktop → **Online** | Build the full two-way **QuickBooks Online** sync (customers/jobs, items, time → TimeActivity for QuickBooks Online Payroll, invoices, bills, payments). **Recommendation: schedule each company's move to QuickBooks Online for when GradeLine invoicing goes live**, so it is never built for Desktop |
+| **After the move** | Online | Desktop connection retired. GradeLine is the source for jobs, time, T&M and progress billing; QuickBooks Online handles the general ledger, payroll, AP/AR and banking |
+
+**Why:** two-way Desktop sync for invoices, bills and payments is the hardest and most error-prone integration (the main complaint about Buildertrend) and would be thrown away within 18 months. Sending time to Desktop Payroll is small, well-defined, and covers what the companies actually need today.
+
+**Migration checklist (QuickBooks Desktop → Online, per company):**
+- [ ] Clean up lists before migrating (inactive customers/jobs, duplicate items, payroll items)
+- [ ] Decide how jobs map in Online (sub-customers vs. Projects; Projects need a paid Intuit partner tier for API access)
+- [ ] Payroll: move QuickBooks Desktop Payroll to QuickBooks Online Payroll at a **quarter or year start** to keep tax filings clean
+- [ ] Reconnect GradeLine to Online, re-map cost codes ↔ items/classes, run one parallel payroll
+- [ ] Keep the Desktop file read-only for history
+
+---
+
+## 2B. Replacing Buildertrend
+
+Both companies run project tracking and all timekeeping in Buildertrend. GradeLine has to replace it without losing a payroll or any job history.
+
+- **Cutover date:** line it up with the **Buildertrend renewal date**. Find it, along with the notice period, in Phase 0.
+- **Data to export from Buildertrend:** jobs, contacts (clients, subs, vendors), documents, photos, schedules, daily logs, time-entry history, cost codes. Use Buildertrend's report exports (Excel/CSV) and bulk document downloads.
+- **What to migrate:** active jobs in full; closed jobs from the last 2–3 years as read-only archives (documents plus summary); time history for the current year (to support overtime, PTO and year-to-date reports).
+- **Parallel run:** pilot crews clock in on both for 2 payroll periods, and payroll totals must match before Buildertrend is turned off for that company.
+- **Savings:** Buildertrend for two companies likely costs **$10k–25k+ a year** (custom-quoted; check your contract). That offsets part of the build cost, and the GradeLine pilot should be justified against it.
+
+---
+
 ## 3. Requirements by company
 
 ### 3.1 Shared by both (MVP)
-- Mobile **clock in/out** with GPS, geofence reminders, **foreman crew clock-in**, cost-code and phase switching, offline mode, English/Spanish
+- Mobile **clock in/out** with GPS, geofence reminders, **foreman crew clock-in**, cost-code and phase switching, offline mode (rural South Dakota sites often have poor signal), English (built so other languages can be added later)
 - Timesheet approval and payroll export per company
 - Job record with documents, **plans (latest revision always current)**, photos, permits, inspections, contacts
 - Daily logs with weather, manpower (from time), notes and photos
@@ -79,8 +128,9 @@ Organization (the ownership group: one login, one admin console)
 | **Unit-price contracts and pay apps** | Bid item schedule (item, unit, qty, unit price); quantity-to-date vs. contract; monthly pay estimate | Phase 2 |
 | **Trucking / haul tickets** | Loads, material, source/destination, tons/CY, truck; photo of ticket | Phase 2 |
 | **SWPPP / erosion control** | Scheduled inspections (weekly and after rain events), checklist form, photos, corrective actions | Phase 2 |
-| **Certified payroll / prevailing wage** | Public infrastructure jobs: wage classifications, fringe, WH-347 and state forms | Phase 2 (moved up from Phase 4) |
-| **Testing and inspections** | Compaction/density tests, pipe pressure/mandrel tests, municipal inspections | Phase 2 |
+| **Certified payroll / prevailing wage** | Rarely needed (most public infrastructure is private development). Stopgap: a payroll report by job and classification exported to Excel | Phase 4 (stopgap report in Phase 2) |
+| **Testing and inspections** | Compaction/density tests, pipe pressure/mandrel tests, televising, municipal inspections and **acceptance** (needed when infrastructure is dedicated to the city) | Phase 2 |
+| **T&M tickets** | Foreman builds a daily T&M ticket from crew time and equipment hours, priced from the price list, and the customer signs on the phone (used heavily for Boom and builder work) | Phase 1 (ticket + signature), Phase 2 (invoice) |
 | **As-builts** | Redline plan markup and GPS/photo as-built points | Phase 3 |
 
 ### 3.3 Boom Construction (vertical)
@@ -95,6 +145,16 @@ Organization (the ownership group: one login, one admin console)
 | **Building inspections** | Footing, foundation, framing, MEP rough, insulation, final, CO, all linked to the permit | MVP (via Permits) |
 | **Punch lists and warranty** | Closeout and warranty claims | Phase 3 |
 
+### 3.4 South Dakota, devices and payroll rules
+- **Overtime:** South Dakota has no state overtime law beyond the federal FLSA, so overtime is **over 40 hours in a workweek**, with no daily overtime and no required meal breaks for adults. Rules are configured per company so other states can be added. *Confirm with the CPA.*
+- **Company-paid personal phones:** no device management needed. GradeLine must:
+  - track location **only while clocked in** (GPS stamp at clock in/out plus geofence while on the clock), never off the clock;
+  - show employees what is collected, with a written **location policy** acknowledged in the app at first login;
+  - support iPhone and Android, with a small install size and battery-friendly geofencing;
+  - let an admin remotely sign out a departed employee's device.
+- **811:** South Dakota One Call ticket rules (ticket life, renewal and remark timing) set as company defaults on the locate-ticket form.
+- **Seasonality:** winter shutdown or reduced crews, frost-depth work and winter conditions; the dispatch board and reports should handle seasonal layoffs and rehires (inactive employments, not deleted users).
+
 ---
 
 ## 4. Revised internal roadmap
@@ -102,7 +162,10 @@ Organization (the ownership group: one login, one admin console)
 This replaces Phases 0–2 of [roadmap.md](./roadmap.md) for now. The commercial phases (public launch, pricing, sub-invite growth, marketplace) wait until the tool has proven itself internally.
 
 ### Phase 0: Setup and data gathering (weeks 0–4)
-- [ ] Answer the open questions in §7
+- [ ] Find the **Buildertrend renewal date** and notice period, set the cutover date, and export Buildertrend data (§2B)
+- [ ] Write the **location and phone policy** (§3.4) and get employee acknowledgment
+- [ ] Confirm overtime treatment for employees who work for both companies with the CPA (§2.2)
+- [ ] Install the QuickBooks Web Connector on the machine hosting each company's Desktop file; test sending timesheet data into a **copy** of each company file
 - [ ] Collect for **each company**: employee list (name, phone, role, pay type, rate, crew), cost-code / phase list, QuickBooks type and version, payroll provider, active job list, equipment list (PEI), sub list (Boom)
 - [ ] Collect samples: current timesheets, a daily report, a pay application, a permit, an 811 ticket, a SWPPP inspection form
 - [ ] Pick **pilot users**: 1 PEI commercial crew, 1 PEI residential/utility crew, 1 Boom superintendent, 1 office/payroll person per company
@@ -116,17 +179,22 @@ This replaces Phases 0–2 of [roadmap.md](./roadmap.md) for now. The commercial
 5. **Dispatch board** (PEI first; Boom can use it for its own crews)
 6. Documents, plan sets, photos, **permits and inspections**, **811 tickets**
 7. Daily logs
-8. **Payroll and QuickBooks time export** per company (sync if QB type allows; CSV/IIF fallback on day one so payroll is never blocked)
-9. Group dashboard: who's clocked in where, hours by job, active jobs by company
+8. **Time → QuickBooks Desktop Payroll** per company through the Web Connector, with IIF export as a backup so payroll is never blocked (§2A)
+9. **Price lists and T&M tickets** (crew time and equipment priced from the rate sheet, signed by the customer on the phone)
+10. **Buildertrend import** of active jobs, contacts, documents and current-year time (§2B)
+11. Group dashboard: who's clocked in where, hours by job, active jobs by company
 
-**Rollout:** run the pilot crews for 2 weeks alongside the current timekeeping method, compare payroll totals, then switch all of PEI, then all of Boom.
+**Rollout:** run the pilot crews on both GradeLine and Buildertrend for **2 payroll periods**, compare payroll totals, then switch all of PEI, then all of Boom, before the Buildertrend renewal. With ~40 users, a full company can switch over in one week with an on-site training session per crew.
+
+**Timing:** South Dakota construction is seasonal. **Aim to go live in the late-winter slow season** (Feb–Mar), so crews learn the app before the spring rush and the first busy weeks aren't spent on training.
 
 ### Phase 2: Job costing and money (months 4–8)
 - Budgets and job costing (labor + equipment + materials + subs) per company
-- PEI: production quantities, unit-price bid items and pay estimates, haul tickets, SWPPP, certified payroll, testing records
+- PEI: production quantities, unit-price bid items and pay estimates, haul tickets, SWPPP, testing and acceptance records
 - Boom: sub contracts, COI/lien waivers, change orders, POs, bills, AIA billing and residential draw schedules, Gantt scheduling
-- **Linked PEI ↔ Boom jobs** and the intercompany labor/equipment report
-- Two-way QuickBooks sync for invoices, bills and payments
+- **Linked PEI ↔ Boom jobs**: PEI's T&M and progress invoices to Boom arrive as Boom bills, coded to the Boom job, with no re-entry
+- **QuickBooks Online** two-way sync (invoices, bills, payments, time → QuickBooks Online Payroll); each company moves to QuickBooks Online when this goes live (§2A)
+- Finish migrating Buildertrend archives (§2B)
 
 ### Phase 3: Collaboration (months 8–12)
 - Plan markup and as-builts, RFIs and submittals, punch lists, client portal and selections, sub portal
@@ -145,11 +213,13 @@ These replace the top of the data model in [roadmap.md](./roadmap.md) §5:
 ```
 Organization ─┬─ User (one per person; login, phone, language)
               ├─ Company ─┬─ Employment (user ↔ company: role, pay type, rate, crew, OT rules)
-              │           ├─ AccountingConnection (QBO | QBD | CSV) ─ Mapping ─ SyncRecord
+              │           ├─ AccountingConnection (QBD → QBO | CSV/IIF) ─ Mapping ─ SyncRecord
+              │           ├─ PriceList ─ Rate (labor class | equipment, unit, price)
               │           ├─ CostCode / BidItem templates
               │           ├─ Equipment (type, owned/rented, rate/hr, meter)
               │           ├─ Contact (customer | sub | vendor | builder | municipality)
               │           └─ Job ─┬─ TimeEntry (employment_id, job_id, cost_code, equipment_id?, GPS, status)
+              │                   ├─ TmTicket (date, time + equipment lines, priced, customer signature)
               │                   ├─ DispatchAssignment (date, crew/user, equipment)
               │                   ├─ LocateTicket (811 #, expires_at, utilities)
               │                   ├─ Permit ─ Inspection
@@ -162,7 +232,7 @@ Organization ─┬─ User (one per person; login, phone, language)
 
 Rules:
 - Every row carries `organization_id`; company-scoped rows also carry `company_id`. Row-level security enforces both.
-- A time entry's **paying company** is the employment's company. Its **charged job** can belong to another company in the same organization, which produces an intercompany charge.
+- A time entry's **paying company** is the employment's company, and its job always belongs to that same company. When PEI crews work for Boom, the time goes on a **PEI job whose customer is Boom** (linked to the Boom job) and is billed from PEI's price list, so time never crosses between the two companies' books.
 
 ---
 
@@ -182,15 +252,16 @@ Estimated **$400k–700k** for Phases 0–2 with a U.S. team, less with a contra
 
 ---
 
-## 7. Open questions
+## 7. Answered questions and remaining open items
 
-1. **QuickBooks:** Desktop or Online for each company? Which edition and year (e.g., Enterprise 2024)? One company file per company?
-2. **Payroll:** run in QuickBooks Payroll, or an outside provider (Paychex, ADP, Gusto, other)?
-3. **Headcount:** roughly how many field and office employees at each company? How many people work for both?
-4. **Shared employees and equipment:** do PEI employees or equipment regularly work Boom jobs? How is that billed today?
-5. **Public work:** does PEI do prevailing-wage or certified-payroll jobs now? Any union crews?
-6. **Current tools:** what is used today for time, scheduling and documents (paper, spreadsheets, Buildertrend, ClockShark, other)? Is there data worth migrating?
-7. **Devices:** company-issued phones or tablets, or personal phones? iPhone and Android mix?
-8. **Language:** do crews need Spanish (or other languages) from day one?
-9. **States:** which states do the companies work in (affects overtime, meal-break and prevailing-wage rules)?
-10. **Cost codes:** does each company have a cost-code list today, and should the two share a common structure for group reporting?
+**Answered (Dec 2026):** both companies use QuickBooks Desktop and move to QuickBooks Online within ~18 months; QuickBooks Payroll; ~20 employees each (~40 total); work for the other company is billed at standard price lists; minimal prevailing wage; Buildertrend for project tracking and timekeeping today; company-paid personal phones; English only; South Dakota.
+
+**Still open:**
+1. **Buildertrend renewal date** and notice period (sets the cutover deadline)
+2. **QuickBooks Desktop edition and year** for each company (Pro, Premier or Enterprise; 2024 or later?) and where the company files are hosted (local server, hosted/cloud, Right Networks, etc.). The Web Connector must run where the file lives
+3. Target **quarter for the move to QuickBooks Online**, and whether the CPA/bookkeeper is already planning it
+4. **Cost codes:** export the current Buildertrend cost codes and QuickBooks service/payroll items for each company; decide whether to share a common structure for group reporting
+5. **Price lists:** current labor and equipment rate sheets for each company
+6. **Equipment list** for PEI (and Boom, if any): unit numbers, types, meters, owned/rented
+7. **Field champions:** one PEI foreman and one Boom superintendent to pilot and train others
+8. **Who builds it:** an internal hire, a contract development firm, or a mix (affects §6 cost)
