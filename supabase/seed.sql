@@ -333,9 +333,99 @@ where job_id = 'f0000000-0000-4000-8000-000000000005'
 -- ---------------------------------------------------------------------------
 
 insert into public.schedule_items (company_id, job_id, title, start_date, end_date, assigned_to, percent_complete, phase) values
-  ('c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001', 'Sanitary sewer: MH 4 to MH 7',  '2026-11-30', '2026-12-04', 'Utility Crew 1',       60, 'Underground'),
-  ('c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001', 'Water main: Bluestem Ave',      '2026-12-07', '2026-12-11', 'Utility Crew 1',        0, 'Underground'),
   ('c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000002', 'House dig: Lot 14',             '2026-12-08', '2026-12-08', 'Residential Dig Crew',  0, null),
   ('c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000003', 'Building pad and subgrade',     '2026-11-30', '2026-12-10', null,                   40, 'Earthwork'),
-  ('c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004', 'Footings',                      '2026-12-14', '2026-12-18', 'Framing Crew',          0, 'Foundation'),
   ('c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000005', 'Wall framing, main level',      '2026-11-30', '2026-12-04', 'Framing Crew',         75, 'Framing');
+
+-- Holidays (both companies).
+insert into public.company_holidays (company_id, day, name)
+select c.id, h.day::date, h.name
+from (values ('c0000000-0000-4000-8000-000000000001'::uuid), ('c0000000-0000-4000-8000-000000000002'::uuid)) c (id)
+cross join (values
+  ('2026-11-26', 'Thanksgiving'), ('2026-11-27', 'Day after Thanksgiving'),
+  ('2026-12-24', 'Christmas Eve'), ('2026-12-25', 'Christmas'),
+  ('2026-12-31', 'New Year''s Eve'), ('2027-01-01', 'New Year''s Day'),
+  ('2027-05-31', 'Memorial Day'), ('2027-07-05', 'Independence Day (observed)'),
+  ('2027-09-06', 'Labor Day')
+) h (day, name);
+
+-- P-2601: a subdivision utility job. Underground work goes on through the
+-- winter; curb and paving can't start until the asphalt plants open in spring
+-- ("not before" dates), so the winter work has plenty of float.
+update public.jobs set schedule_start = '2026-11-23', finish_by = '2027-05-28'
+where id = 'f0000000-0000-4000-8000-000000000001';
+
+insert into public.schedule_items
+  (id, company_id, job_id, sort_order, title, phase, assigned_to, duration_days, start_date,
+   actual_start, actual_finish, percent_complete, optimistic_days, pessimistic_days)
+values
+  ('5c000000-0000-4000-8000-000000000101', 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001',  1, 'Mobilize, silt fence, construction entrance', 'General',     'Utility Crew 1', 2, '2026-11-23', '2026-11-23', '2026-11-24', 100, null, null),
+  ('5c000000-0000-4000-8000-000000000102', 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001',  2, 'Sanitary sewer: MH 1 to MH 4',                'Underground', 'Utility Crew 1', 5, null,         '2026-11-25', '2026-12-02', 100, null, null),
+  ('5c000000-0000-4000-8000-000000000103', 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001',  3, 'Sanitary sewer: MH 4 to MH 7',                'Underground', 'Utility Crew 1', 5, null,         '2026-12-03', null,          40, 4, 8),
+  ('5c000000-0000-4000-8000-000000000104', 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001',  4, 'Water main: Bluestem Ave',                    'Underground', 'Water Crew',     6, null,         null,         null,          0, 5, 9),
+  ('5c000000-0000-4000-8000-000000000105', 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001',  5, 'Storm sewer: inlets and pipe',                'Underground', 'Utility Crew 1', 7, null,         null,         null,          0, 5, 12),
+  ('5c000000-0000-4000-8000-000000000106', 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001',  6, 'Sewer and water services to lots',            'Underground', 'Water Crew',     4, null,         null,         null,          0, 3, 6),
+  ('5c000000-0000-4000-8000-000000000107', 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001',  7, 'Testing: sewer air test, water pressure and bac-T', 'Underground', 'Utility Crew 1', 2, null,  null,         null,          0, 2, 4),
+  ('5c000000-0000-4000-8000-000000000108', 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001',  8, 'Subgrade prep and aggregate base',            'Streets',     'Grading Crew',   6, '2027-04-05', null,         null,          0, 4, 10),
+  ('5c000000-0000-4000-8000-000000000109', 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001',  9, 'Curb and gutter (sub)',                       'Streets',     'Prairie Curb Co.', 4, null,       null,         null,          0, 3, 6),
+  ('5c000000-0000-4000-8000-000000000110', 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001', 10, 'Asphalt paving',                              'Streets',     'Paving Crew',    3, '2027-04-26', null,         null,          0, 2, 6),
+  ('5c000000-0000-4000-8000-000000000111', 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001', 11, 'Topsoil, restoration and seeding',            'Restoration', 'Grading Crew',   3, null,         null,         null,          0, 2, 5),
+  ('5c000000-0000-4000-8000-000000000112', 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001', 12, 'Substantial completion',                      'General',     null,             0, null,         null,         null,          0, null, null);
+
+insert into public.schedule_links (company_id, job_id, predecessor_id, successor_id, link_type, lag_days)
+select 'c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001',
+       ('5c000000-0000-4000-8000-000000000' || p)::uuid, ('5c000000-0000-4000-8000-000000000' || s)::uuid, t, lag
+from (values
+  ('101', '102', 'FS', 0), ('102', '103', 'FS', 0), ('103', '104', 'SS', 2), ('103', '105', 'FS', 0),
+  ('103', '106', 'FS', 0), ('104', '106', 'FS', 0), ('105', '107', 'FS', 0), ('106', '107', 'FS', 0),
+  ('107', '108', 'FS', 0), ('108', '109', 'FS', -2), ('109', '110', 'FS', 0), ('110', '111', 'FS', 0),
+  ('111', '112', 'FS', 0)
+) l (p, s, t, lag);
+
+insert into public.job_lost_days (company_id, job_id, day, reason) values
+  ('c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001', '2026-12-01', 'Rain: trench too wet');
+
+-- B-2601: a warehouse for Boom, due March 5. As planned it finishes a few
+-- days late (negative float), which makes it a good crashing example.
+update public.jobs set schedule_start = '2026-12-14', finish_by = '2027-03-05'
+where id = 'f0000000-0000-4000-8000-000000000004';
+
+insert into public.schedule_items
+  (id, company_id, job_id, sort_order, title, phase, assigned_to, duration_days, start_date, optimistic_days, pessimistic_days)
+values
+  ('5c000000-0000-4000-8000-000000000201', 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004',  1, 'Footings',                          'Foundation', 'Concrete Crew',      5, '2026-12-14', 4, 7),
+  ('5c000000-0000-4000-8000-000000000202', 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004',  2, 'Frost walls',                       'Foundation', 'Concrete Crew',      6, null,         5, 9),
+  ('5c000000-0000-4000-8000-000000000203', 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004',  3, 'Underslab plumbing and electrical', 'Foundation', 'Plumbing / Electric subs', 4, null,   3, 5),
+  ('5c000000-0000-4000-8000-000000000204', 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004',  4, 'Slab on grade',                     'Foundation', 'Concrete Crew',      5, null,         4, 8),
+  ('5c000000-0000-4000-8000-000000000205', 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004',  5, 'Steel erection',                    'Structure',  'ABC Steel',          10, null,        8, 15),
+  ('5c000000-0000-4000-8000-000000000206', 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004',  6, 'Roof deck and roofing',             'Envelope',   'Roofing sub',        8, null,         7, 12),
+  ('5c000000-0000-4000-8000-000000000207', 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004',  7, 'Insulated wall panels',             'Envelope',   'Framing Crew',       9, null,         8, 12),
+  ('5c000000-0000-4000-8000-000000000208', 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004',  8, 'MEP rough-in',                      'MEP',        'Mechanical / Electric subs', 12, null, 10, 16),
+  ('5c000000-0000-4000-8000-000000000209', 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004',  9, 'Overhead doors',                    'Envelope',   'Door sub',           3, null,         2, 4),
+  ('5c000000-0000-4000-8000-000000000210', 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004', 10, 'Office buildout and finishes',      'Interior',   'Framing Crew',       10, null,        8, 14),
+  ('5c000000-0000-4000-8000-000000000211', 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004', 11, 'Final inspections',                 'Closeout',   null,                 2, null,         1, 4),
+  ('5c000000-0000-4000-8000-000000000212', 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004', 12, 'Certificate of occupancy',          'Closeout',   null,                 0, null,         null, null);
+
+insert into public.schedule_links (company_id, job_id, predecessor_id, successor_id, link_type, lag_days)
+select 'c0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000004',
+       ('5c000000-0000-4000-8000-000000000' || p)::uuid, ('5c000000-0000-4000-8000-000000000' || s)::uuid, t, lag
+from (values
+  ('201', '202', 'FS', 0), ('202', '203', 'SS', 3), ('202', '204', 'FS', 0), ('203', '204', 'FS', 0),
+  ('204', '205', 'FS', 0), ('205', '206', 'FS', 0), ('205', '207', 'SS', 5), ('206', '208', 'FS', 0),
+  ('207', '209', 'FS', 0), ('208', '210', 'FS', 0), ('209', '211', 'FS', 0), ('210', '211', 'FS', 0),
+  ('211', '212', 'FS', 0)
+) l (p, s, t, lag);
+
+-- What it would cost to shorten activities (fictional numbers).
+insert into public.schedule_item_crash (item_id, company_id, crash_days, crash_cost_per_day)
+select ('5c000000-0000-4000-8000-000000000' || i)::uuid, c::uuid, d, cost
+from (values
+  ('104', 'c0000000-0000-4000-8000-000000000001', 4, 1200), ('105', 'c0000000-0000-4000-8000-000000000001', 5, 1800),
+  ('106', 'c0000000-0000-4000-8000-000000000001', 3, 700),  ('107', 'c0000000-0000-4000-8000-000000000001', 1, 600),
+  ('108', 'c0000000-0000-4000-8000-000000000001', 4, 2500), ('109', 'c0000000-0000-4000-8000-000000000001', 3, 900),
+  ('110', 'c0000000-0000-4000-8000-000000000001', 2, 3000), ('111', 'c0000000-0000-4000-8000-000000000001', 2, 800),
+  ('202', 'c0000000-0000-4000-8000-000000000002', 4, 1500), ('204', 'c0000000-0000-4000-8000-000000000002', 4, 2000),
+  ('205', 'c0000000-0000-4000-8000-000000000002', 7, 2500), ('206', 'c0000000-0000-4000-8000-000000000002', 6, 1800),
+  ('207', 'c0000000-0000-4000-8000-000000000002', 7, 1100), ('208', 'c0000000-0000-4000-8000-000000000002', 9, 1200),
+  ('210', 'c0000000-0000-4000-8000-000000000002', 7, 1000)
+) x (i, c, d, cost);

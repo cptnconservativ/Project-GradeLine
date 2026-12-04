@@ -59,7 +59,7 @@ reset role;
 
 -- Schedule -------------------------------------------------------------------
 select tests.login_as('aa000000-0000-4000-8000-000000000004'); -- PEI operator
-select tests.assert_equal((select count(*) from public.schedule_items), 4::bigint, 'field users see their company''s schedule');
+select tests.assert_equal((select count(*) from public.schedule_items), 14::bigint, 'field users see their company''s schedule');
 select tests.assert_equal(
   (select count(*) from public.schedule_items where company_id = 'c0000000-0000-4000-8000-000000000002'),
   0::bigint, 'and not the other company''s');
@@ -72,7 +72,7 @@ reset role;
 select tests.login_as('aa000000-0000-4000-8000-000000000003'); -- PEI foreman
 insert into public.schedule_items (company_id, job_id, title, start_date, end_date)
 values ('c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001', 'Storm sewer', '2026-12-14', '2026-12-16');
-select tests.assert_equal((select count(*) from public.schedule_items), 5::bigint, 'foremen can add schedule items');
+select tests.assert_equal((select count(*) from public.schedule_items), 15::bigint, 'foremen can add schedule items');
 select tests.assert_no_rows_changed($$
   delete from public.schedule_items
 $$, 'foremen cannot delete schedule items');
