@@ -6,7 +6,7 @@
 select tests.login_as('aa000000-0000-4000-8000-000000000001');
 select tests.assert_equal((select count(*) from public.companies), 2::bigint, 'owner sees both companies');
 select tests.assert_equal((select count(*) from public.jobs), 7::bigint, 'owner sees every job');
-select tests.assert_equal((select count(*) from public.time_entries), 6::bigint, 'owner sees all time');
+select tests.assert_equal((select count(*) from public.time_entries), 15::bigint, 'owner sees all time');
 reset role;
 
 -- PEI field operator ---------------------------------------------------------
@@ -15,7 +15,7 @@ select tests.assert_equal((select count(*) from public.companies), 1::bigint, 'P
 select tests.assert_equal(
   (select count(*) from public.jobs where company_id = 'c0000000-0000-4000-8000-000000000002'),
   0::bigint, 'PEI operator cannot see Boom jobs');
-select tests.assert_equal((select count(*) from public.time_entries), 2::bigint, 'PEI operator sees only their own time');
+select tests.assert_equal((select count(*) from public.time_entries), 7::bigint, 'PEI operator sees only their own time');
 select tests.assert_equal((select count(*) from public.equipment), 6::bigint, 'PEI operator sees PEI equipment only');
 
 -- can clock in on a PEI job
@@ -69,7 +69,7 @@ reset role;
 -- PEI foreman ----------------------------------------------------------------
 select tests.login_as('aa000000-0000-4000-8000-000000000003');
 -- 4 seeded PEI entries + the operator's clock-in above
-select tests.assert_equal((select count(*) from public.time_entries), 5::bigint, 'PEI foreman sees all PEI time (crew)');
+select tests.assert_equal((select count(*) from public.time_entries), 14::bigint, 'PEI foreman sees all PEI time (crew)');
 
 insert into public.time_entries (company_id, employment_id, job_id, clock_in)
 values ('c0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000081',

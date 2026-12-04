@@ -1,0 +1,28 @@
+!HDR	PROD	VER	REL	IIFVER	DATE	TIME	ACCNTNT	ACCNTNTSPLITTIME
+HDR	QuickBooks Desktop	Version 34.0	Release R1	1	2026-12-04	1796400000	N	0
+!EMP	NAME	INIT	ADDR1	ADDR2	SSNO	PHONE1	EMAIL	HIDDEN	FIRSTNAME	LASTNAME	RELEASED
+EMP	Pat Office				000-00-0000	605-555-0102		N	Pat	Office	
+EMP	Luis Foreman				000-00-0000	605-555-0103		N	Luis	Foreman	
+EMP	Operator, Sam				000-00-0000	605-555-0104		N	Sam	Operator	
+EMP	Jordan Both				000-00-0000	605-555-0108		N	Jordan	Both	
+EMP	Drew Laborer				000-00-0000	605-555-0109		N	Drew	Laborer	
+EMP	Taylor Pipelayer				000-00-0000	605-555-0110		N	Taylor	Pipelayer	
+EMP	Morgan Newhire				000-00-0000	605-555-0111		N	Morgan	Newhire	
+EMP	Former Worker				000-00-0000			Y	Former	Worker	06/30/2025
+!CUST	NAME	BADDR1	SADDR1	SADDR2	PHONE1	EMAIL	HIDDEN	JOBSTATUS
+CUST	Prairie View Development LLC				605-555-0300		N	0
+CUST	Prairie View Development LLC:Prairie View Ph 2		Prairie View Dr & 85th St	Sioux Falls, SD			N	3
+CUST	Prairie View Development LLC:Prairie View Ph 3		85th St & Bluestem Ave	Sioux Falls, SD			N	2
+CUST	Smith Homes				605-555-0200		N	0
+CUST	Smith Homes:Lot 14 Prairie View		8514 S Bluestem Ave	Sioux Falls, SD			N	3
+CUST	Smith Homes:Lot 16 Prairie View		8522 S Bluestem Ave	Sioux Falls, SD			N	1
+CUST	Boom Construction Inc.				605-555-0400		N	0
+CUST	Boom Construction Inc.:Warehouse 3 Site Work		4700 N Industrial Ave	Sioux Falls, SD			N	3
+CUST	City of Example:2025 Street Repair						Y	4
+!INVITEM	NAME	INVITEMTYPE	DESC	HIDDEN
+INVITEM	Mobilization	SERV		N
+INVITEM	Excavation	SERV		N
+INVITEM	Site Prep	SERV		N
+INVITEM	Sewer and Water	SERV		N
+INVITEM	Trucking	SERV		N
+INVITEM	Rock	INVENTORY		N

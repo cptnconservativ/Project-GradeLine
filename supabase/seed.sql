@@ -305,6 +305,21 @@ values
    'cd000000-0000-4000-8000-000000000013', null,
    '2026-12-01 07:00-06', '2026-12-01 15:30-06', 30, 'submitted', 'Wall framing, main level');
 
+-- The week before (Nov 22, 2026), fully approved, ready for the payroll
+-- export demo. Sam works 50 hours (10 hours of overtime). Thanksgiving off.
+insert into public.time_entries
+  (company_id, employment_id, job_id, cost_code_id, clock_in, clock_out, break_minutes, status, notes)
+select 'c0000000-0000-4000-8000-000000000001', e.employment_id, 'f0000000-0000-4000-8000-000000000001',
+       'cd000000-0000-4000-8000-000000000003',
+       (d.day || ' 07:00-06')::timestamptz, (d.day || ' 07:00-06')::timestamptz + e.shift,
+       30, 'approved', null
+from (values
+  ('e0000000-0000-4000-8000-000000000004'::uuid, interval '10 hours 30 minutes'),  -- Sam Operator
+  ('e0000000-0000-4000-8000-000000000010'::uuid, interval '9 hours 30 minutes')     -- Taylor Pipelayer
+) as e (employment_id, shift)
+cross join (values ('2026-11-23'), ('2026-11-24'), ('2026-11-25'), ('2026-11-27'), ('2026-11-28')) as d (day)
+where not (e.employment_id = 'e0000000-0000-4000-8000-000000000010' and d.day = '2026-11-28');
+
 -- GPS stamps on the sample time, so the timesheet screen shows on-site,
 -- off-site and "no GPS" examples.
 update public.time_entries set
