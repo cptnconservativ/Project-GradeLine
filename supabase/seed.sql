@@ -13,6 +13,8 @@
 --   boom.super@example.com     Boom superintendent (foreman role)
 --   boom.carpenter@example.com Boom carpenter (field)
 --   both@example.com           Laborer employed by BOTH PEI and Boom
+--   pei.laborer@example.com    PEI laborer on the foreman's crew
+--   pei.pipelayer@example.com  PEI pipelayer on the foreman's crew
 -- =============================================================================
 
 -- Fixed IDs make tests and examples readable.
@@ -41,7 +43,9 @@ with demo_users (id, email, full_name, phone, is_org_admin) as (
     ('aa000000-0000-4000-8000-000000000005'::uuid, 'boom.admin@example.com',     'Bailey Admin',     '605-555-0105', false),
     ('aa000000-0000-4000-8000-000000000006'::uuid, 'boom.super@example.com',     'Riley Super',      '605-555-0106', false),
     ('aa000000-0000-4000-8000-000000000007'::uuid, 'boom.carpenter@example.com', 'Casey Carpenter',  '605-555-0107', false),
-    ('aa000000-0000-4000-8000-000000000008'::uuid, 'both@example.com',           'Jordan Both',      '605-555-0108', false)
+    ('aa000000-0000-4000-8000-000000000008'::uuid, 'both@example.com',           'Jordan Both',      '605-555-0108', false),
+    ('aa000000-0000-4000-8000-000000000009'::uuid, 'pei.laborer@example.com',    'Drew Laborer',     '605-555-0109', false),
+    ('aa000000-0000-4000-8000-000000000010'::uuid, 'pei.pipelayer@example.com',  'Taylor Pipelayer', '605-555-0110', false)
 ),
 new_users as (
   insert into auth.users (
@@ -86,6 +90,8 @@ insert into public.employments (id, company_id, user_id, role, pay_type, labor_c
   ('e0000000-0000-4000-8000-000000000003', 'c0000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-000000000003', 'foreman', 'hourly', 'Foreman',  'cc000000-0000-4000-8000-000000000001', 'Luis Foreman'),
   ('e0000000-0000-4000-8000-000000000004', 'c0000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-000000000004', 'field',   'hourly', 'Operator', 'cc000000-0000-4000-8000-000000000001', 'Sam Operator'),
   ('e0000000-0000-4000-8000-000000000081', 'c0000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-000000000008', 'field',   'hourly', 'Laborer',  'cc000000-0000-4000-8000-000000000002', 'Jordan Both'),
+  ('e0000000-0000-4000-8000-000000000009', 'c0000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-000000000009', 'field',   'hourly', 'Laborer',  'cc000000-0000-4000-8000-000000000001', 'Drew Laborer'),
+  ('e0000000-0000-4000-8000-000000000010', 'c0000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-000000000010', 'field',   'hourly', 'Pipelayer','cc000000-0000-4000-8000-000000000001', 'Taylor Pipelayer'),
   -- Boom
   ('e0000000-0000-4000-8000-000000000005', 'c0000000-0000-4000-8000-000000000002', 'aa000000-0000-4000-8000-000000000005', 'admin',   'salary', null,        null,                                   'Bailey Admin'),
   ('e0000000-0000-4000-8000-000000000006', 'c0000000-0000-4000-8000-000000000002', 'aa000000-0000-4000-8000-000000000006', 'foreman', 'salary', 'Superintendent', 'cc000000-0000-4000-8000-000000000003', 'Riley Super'),
