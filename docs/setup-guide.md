@@ -138,6 +138,8 @@ On a job page, click **Open schedule**. The demo jobs with full schedules are **
 - **Work week**: each company defaults to Monday–Friday. A job can switch to Monday–Saturday or 7 days in *Schedule settings*. Company holidays are managed at the bottom of the **Schedule** menu page.
 - **Schedule** menu: the **3-week look-ahead** for every job you can see, by crew or by job, with a Print button for the trailer wall.
 
+> **For office staff:** the step-by-step [Office Manual](./user-manual/README.md) covers timesheets, payroll and QuickBooks with screenshots and a weekly checklist.
+
 ### Try the payroll export (QuickBooks Desktop)
 
 Sign in as `pei.office@example.com` and click **Payroll**. It opens on last week; the demo week to try is **the week of 11/22/26** (use *Week before*). Sam has 50 hours (40 regular + 10 overtime) and Taylor has 36, all approved.
