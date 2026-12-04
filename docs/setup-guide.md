@@ -138,6 +138,28 @@ On a job page, click **Open schedule**. The demo jobs with full schedules are **
 - **Work week**: each company defaults to Monday–Friday. A job can switch to Monday–Saturday or 7 days in *Schedule settings*. Company holidays are managed at the bottom of the **Schedule** menu page.
 - **Schedule** menu: the **3-week look-ahead** for every job you can see, by crew or by job, with a Print button for the trailer wall.
 
+### Try the payroll export (QuickBooks Desktop)
+
+Sign in as `pei.office@example.com` and click **Payroll**. It opens on last week; the demo week to try is **the week of 11/22/26** (use *Week before*). Sam has 50 hours (40 regular + 10 overtime) and Taylor has 36, all approved.
+
+- **Who's ready**: a person is sent to payroll only when their **whole week is approved**. Anyone with time still waiting is listed so you can finish approving first.
+- **Missing QuickBooks names**: payroll needs each person's and each job's name *exactly* as QuickBooks spells it. If one is missing, the page lists it with a box to fill in (and suggestions from the QuickBooks lists import) and the Export button stays off until it's fixed.
+- **Export**: makes a QuickBooks timesheet file (`.iif`) and a spreadsheet copy (`.csv`). Overtime goes on separate lines using the company's payroll items (*Hourly Rate* and *Overtime Rate* unless set otherwise). Exported time is **locked**: nobody can edit it until the export is undone.
+- **Undo** (past exports list): unlocks the time if you need to fix something and export again. Undo it in QuickBooks too if you already imported the file.
+- Only office staff and admins see this page. Foremen and field users can't.
+- **The `.iif` file is a draft.** Before trusting it, import it into a **copy** of the company file (QuickBooks: *File → Utilities → Import → IIF Files*) and check the timesheets. Never test on the real company file.
+
+### Try the QuickBooks lists import
+
+**Imports → QuickBooks lists** reads employees, customers, jobs and service items from QuickBooks Desktop (*File → Utilities → Export → Lists to IIF Files*, or an Excel export of the lists). Try it with the fake file `docs/samples/quickbooks-lists-DEMO-PEI.iif` and the company *Professional Excavating, Inc.*
+
+1. Click **Preview** to see what would be added and what already matches. Nothing is saved yet.
+2. Click **Import** to save. Importing the same file again just says everything is "already in"; it never renames or deletes anything.
+3. **Employees** go on a QuickBooks **roster** for that company. They do **not** get GradeLine logins (an admin still adds those). Each roster name is matched to a GradeLine person by name where possible; use the drop-down to link the rest. Linking sets the exact name used on payroll exports.
+4. **Customers and jobs** are added to GradeLine (a QuickBooks job like `Smith Farms:Shop Pad` becomes job *Shop Pad* for customer *Smith Farms*). New jobs have **no GPS location yet**: set it on the job before crews clock in there.
+5. Social Security numbers, addresses and pay rates in the file are **never read**.
+6. The Excel column headings are a best guess until we see a real export; the IIF list export is the safer choice.
+
 ---
 
 ## 7. Run the phone app
@@ -151,6 +173,11 @@ On a job page, click **Open schedule**. The demo jobs with full schedules are **
 4. Sign in with a demo account (e.g. `both@example.com` / `gradeline-demo`), tap a job and clock in.
 5. Refresh the web dashboard: the person shows up under **On the clock now**.
 6. **Crew clock-in:** sign in as `pei.foreman@example.com` and tap **Crew: clock people in or out**. Tick people (or **Pick all of Utility Crew 1**), tap **Clock in / switch**, pick the job and task. Tick people who are on the clock and tap **Clock out** to clock them out with one break and note. Anyone already on the clock is moved to the new job with no gap. If someone can't be clocked in (for example they're on the clock at the other company), the others still go through and the phone says who and why. On the web **Timesheets** page those entries say "Clocked in by Luis Foreman".
+
+7. **No signal:** clocking in and out still works. The punch is saved on the phone with its time and GPS, the home screen says *Waiting to send*, and it is sent by itself when signal comes back (or tap **Send now**). The office sees those punches flagged "time from the phone's clock". If the database refuses a punch (for example the office already clocked you out), the phone shows what happened. Crew clock-in still needs signal. To try it: in the browser version press F12 → Network → *Offline* (don't reload the page), clock in, then go back online.
+8. **Schedule**: the home screen's **Schedule** button shows the next 3 weeks of work for your crew (or tap *All jobs*), with red for critical-path items and "Day 2 of 5". It works with no signal from the last copy saved.
+9. **Reminders** (home screen → Reminders): a "Did you clock in?" notification on work days at a time you pick (skipped if you're already on the clock), and a "Still on the clock?" after 12 hours. Neither uses GPS. Open the app at least once a week or the clock-in reminders run out.
+   - **Job site alert** (off unless you turn it on): "You left the job site" if the phone leaves the job's area **while you're clocked in**. It switches on at clock-in and off at clock-out, so location is never watched off the clock, and nothing from it is saved. It needs location set to **Allow all the time** and the **installed** GradeLine app (TestFlight / Play testing build); it can't run in Expo Go or a browser.
 
 **If the phone can't connect:** on Windows, allow Node.js and Docker through the firewall when asked (Private networks). Double-check the IP address in `apps/mobile/.env.local`, then stop (Ctrl+C) and restart `pnpm dev:mobile`.
 

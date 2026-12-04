@@ -11,10 +11,12 @@ Plans: `docs/internal-rollout.md` (current plan), `docs/first-steps.md` (build o
 | Path | What |
 |---|---|
 | `apps/web` | Office web app: Next.js 16 (App Router, Cache Components, `proxy.ts` instead of middleware), Tailwind |
-| `apps/mobile` | Field phone app: Expo SDK 58, Expo Router (`src/app/`), React Native |
-| `packages/core` | Shared business rules in TypeScript: types, time zone and workweek math, **overtime**, QuickBooks export builders, job scheduling (critical path, crashing, PERT), spreadsheet and Buildertrend export readers. Unit-tested with Vitest |
+| `apps/mobile` | Field phone app: Expo SDK 58, Expo Router (`src/app/`), React Native. `src/lib/offline.ts` saves punches on the phone and sends them when there's signal (plus a cache for screens); `src/lib/reminders.ts` local notifications and the clocked-in-only geofence alert |
+| `packages/core` | Shared business rules in TypeScript: types, time zone and workweek math, **overtime**, QuickBooks export builders (`payroll-export.ts`: who's ready, overtime split, IIF/CSV lines) and list readers (`qb-lists.ts`), job scheduling (`job-schedule.ts` turns stored rows into dates for web and phone) (critical path, crashing, PERT), spreadsheet and Buildertrend export readers. Unit-tested with Vitest |
 | `apps/web/lib/imports.ts` | Server-side Buildertrend import: file to rows, name matching, saving. Buildertrend column headings are a best guess until checked against a real export |
-| `apps/web/lib/schedule.ts` | Loads a job's schedule (items, links, holidays, rain days) and runs the critical path from `packages/core/src/schedule.ts` (work-day calendar, CPM, crashing, PERT). Pages under `apps/web/app/jobs/[id]/schedule` and `apps/web/app/schedule` (look-ahead) |
+| `apps/web/lib/payroll.ts`, `apps/web/app/payroll` | Payroll export screen: plans the week with core, records the export with the `record_payroll_export` database function (locks the time), undo |
+| `apps/web/lib/qb-import.ts` | QuickBooks lists import (IIF or Excel): employee roster, customers and jobs, service items. Never reads SSNs or pay |
+| `apps/web/lib/schedule.ts` | Loads a job's schedule (items, links, holidays, rain days) and runs `buildSchedule` from `packages/core/src/job-schedule.ts` (work-day calendar, CPM, crashing, PERT). Pages under `apps/web/app/jobs/[id]/schedule` and `apps/web/app/schedule` (look-ahead) |
 | `supabase/migrations` | Database schema as SQL migrations (Postgres + row-level security) |
 | `supabase/seed.sql` | **Fake** demo data for local dev and tests (password `gradeline-demo`) |
 | `supabase/tests/*.test.sql` | Database permission tests, run by `scripts/db-test.ts` |
