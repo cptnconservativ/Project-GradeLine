@@ -112,6 +112,7 @@ Open http://localhost:3000 and sign in with a demo account. **Every demo passwor
 | `boom.super@example.com` | Boom superintendent | Boom only |
 | `boom.carpenter@example.com` | Boom carpenter | Boom only; own time only |
 | `both@example.com` | Laborer at **both** companies | Jobs from both |
+| `pei.laborer@example.com`, `pei.pipelayer@example.com` | PEI crew members (on the foreman's crew) | PEI only; own time only |
 
 Stop the app with **Ctrl+C** in the terminal.
 
@@ -136,6 +137,7 @@ Stop the app with **Ctrl+C** in the terminal.
 3. A QR code appears. **iPhone:** scan it with the Camera app. **Android:** scan it from inside Expo Go.
 4. Sign in with a demo account (e.g. `both@example.com` / `gradeline-demo`), tap a job and clock in.
 5. Refresh the web dashboard: the person shows up under **On the clock now**.
+6. **Crew clock-in:** sign in as `pei.foreman@example.com` and tap **Crew: clock people in or out**. Tick people (or **Pick all of Utility Crew 1**), tap **Clock in / switch**, pick the job and task. Tick people who are on the clock and tap **Clock out** to clock them out with one break and note. Anyone already on the clock is moved to the new job with no gap. If someone can't be clocked in (for example they're on the clock at the other company), the others still go through and the phone says who and why. On the web **Timesheets** page those entries say "Clocked in by Luis Foreman".
 
 **If the phone can't connect:** on Windows, allow Node.js and Docker through the firewall when asked (Private networks). Double-check the IP address in `apps/mobile/.env.local`, then stop (Ctrl+C) and restart `pnpm dev:mobile`.
 

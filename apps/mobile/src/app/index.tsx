@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BigButton, CompanyBadge } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { fetchClockData, type ClockData, type Job } from '@/lib/clock';
+import { canRunCrew } from '@/lib/crew';
 import { supabase } from '@/lib/supabase';
 import { colors, spacing } from '@/lib/theme';
 
@@ -67,6 +68,13 @@ export default function ClockScreen() {
   }
 
   const { name, employments, jobs, openEntry, rejected } = data;
+  const isForeman = canRunCrew(employments);
+  const crewButton = isForeman ? (
+    <Pressable style={styles.crewButton} accessibilityRole="button" onPress={() => router.push('/crew')}>
+      <Text style={styles.crewButtonText}>Crew: clock people in or out</Text>
+      <Text style={styles.chevron}>›</Text>
+    </Pressable>
+  ) : null;
   const companyFor = (companyId: string) =>
     employments.find((e) => e.company_id === companyId)?.companies ?? null;
 
@@ -146,6 +154,7 @@ export default function ClockScreen() {
               })
             }
           />
+          {crewButton}
         </View>
       </SafeAreaView>
     );
@@ -159,6 +168,7 @@ export default function ClockScreen() {
         ListHeaderComponent={
           <>
             {header}
+            {!switching && crewButton}
             {switching ? (
               <View style={styles.switchBar}>
                 <Text style={styles.sectionTitle}>Switch to which job?</Text>
@@ -249,6 +259,20 @@ const styles = StyleSheet.create({
     minHeight: 64,
   },
   chevron: { fontSize: 28, color: colors.muted },
+  crewButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.md,
+    minHeight: 64,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: colors.primary,
+    backgroundColor: colors.card,
+  },
+  crewButtonText: { fontSize: 19, fontWeight: '800', color: colors.primary },
   jobName: { fontSize: 17, fontWeight: '600', color: colors.text },
   card: {
     backgroundColor: colors.card,

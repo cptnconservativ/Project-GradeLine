@@ -21,6 +21,9 @@ function RootNavigator() {
         <Stack.Screen name="index" />
         <Stack.Screen name="clock-in" />
         <Stack.Screen name="clock-out" />
+        <Stack.Screen name="crew" />
+        <Stack.Screen name="crew-clock-in" />
+        <Stack.Screen name="crew-clock-out" />
       </Stack.Protected>
       {/* Signed-out screens */}
       <Stack.Protected guard={!session}>

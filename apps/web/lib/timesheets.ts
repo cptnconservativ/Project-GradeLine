@@ -46,6 +46,8 @@ export interface TimesheetEntry {
   status: TimeEntryStatus;
   notes: string | null;
   reviewNote: string | null;
+  /** Set when a foreman or the office punched for this person. */
+  punchedBy: string | null;
   job: { number: string | null; name: string; qbCustomerJob: string | null } | null;
   costCode: { code: string; name: string; qbServiceItem: string | null } | null;
   equipment: string | null;
@@ -82,7 +84,10 @@ const ENTRY_FIELDS = `
   jobs(number, name, job_type, latitude, longitude, geofence_radius_m, qb_customer_job),
   cost_codes(code, name, qb_service_item),
   equipment(unit_number),
-  employments(user_id, qb_employee_name, profiles(full_name))
+  employments(user_id, qb_employee_name, profiles(full_name)),
+  created_by, clock_out_by,
+  creator:profiles!time_entries_created_by_fkey(full_name),
+  closer:profiles!time_entries_clock_out_by_fkey(full_name)
 `;
 
 interface EntryRow {
@@ -117,6 +122,21 @@ interface EntryRow {
     qb_employee_name: string | null;
     profiles: { full_name: string } | null;
   } | null;
+  created_by: string | null;
+  clock_out_by: string | null;
+  creator: { full_name: string } | null;
+  closer: { full_name: string } | null;
+}
+
+/** "Clocked in by Luis Foreman" when someone else punched for this person (crew clock-in, office). */
+function punchedBy(r: EntryRow, userId: string): string | null {
+  const inBy = r.created_by && r.created_by !== userId ? (r.creator?.full_name ?? "someone else") : null;
+  const outBy = r.clock_out_by && r.clock_out_by !== userId ? (r.closer?.full_name ?? "someone else") : null;
+  if (inBy && outBy && inBy === outBy) return `Clocked in and out by ${inBy}`;
+  if (inBy && outBy) return `Clocked in by ${inBy}, out by ${outBy}`;
+  if (inBy) return `Clocked in by ${inBy}`;
+  if (outBy) return `Clocked out by ${outBy}`;
+  return null;
 }
 
 const toNumber = (v: number | string | null) => (v === null ? null : Number(v));
@@ -232,6 +252,7 @@ export async function loadTimesheet(
       status: r.status,
       notes: r.notes,
       reviewNote: r.review_note,
+      punchedBy: punchedBy(r, uid),
       job: job ? { number: job.number, name: job.name, qbCustomerJob: job.qb_customer_job } : null,
       costCode: r.cost_codes
         ? { code: r.cost_codes.code, name: r.cost_codes.name, qbServiceItem: r.cost_codes.qb_service_item }

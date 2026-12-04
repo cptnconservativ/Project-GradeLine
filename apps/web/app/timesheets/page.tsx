@@ -188,6 +188,7 @@ function EntryRow({ entry, timeZone, canApprove }: { entry: TimesheetEntry; time
           {entry.costCode ? `${entry.costCode.code} ${entry.costCode.name}` : "No task"}
           {entry.equipment && ` · ${entry.equipment}`}
         </div>
+        {entry.punchedBy && <div className="text-xs text-slate-500">{entry.punchedBy}</div>}
         {entry.notes && <div className="text-xs italic text-slate-600">“{entry.notes}”</div>}
         {entry.reviewNote && <div className="text-xs text-amber-800">Office: {entry.reviewNote}</div>}
       </td>
