@@ -1,10 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { FILE_CATEGORIES } from "@/lib/job-files";
-import { addScheduleItem } from "../actions";
 
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
@@ -109,56 +108,5 @@ export function FileUploader({ companyId, jobId }: { companyId: string; jobId: s
         </p>
       ))}
     </div>
-  );
-}
-
-/** Add an item to the job schedule (foremen and office). */
-export function AddScheduleItem({ companyId, jobId }: { companyId: string; jobId: string }) {
-  const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(async (prev: Parameters<typeof addScheduleItem>[0], formData: FormData) => {
-    const result = await addScheduleItem(prev, formData);
-    if (result?.ok) setOpen(false);
-    return result;
-  }, undefined);
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
-      >
-        + Add schedule item
-      </button>
-    );
-  }
-  return (
-    <form action={action} className="flex flex-wrap items-end gap-2 rounded-md bg-slate-50 p-3 text-sm">
-      <input type="hidden" name="companyId" value={companyId} />
-      <input type="hidden" name="jobId" value={jobId} />
-      <label className="flex flex-col text-xs">
-        What
-        <input name="title" required className="mt-0.5 w-64 rounded border border-slate-300 px-2 py-1 text-sm" placeholder="e.g. Storm sewer: MH 1 to MH 3" />
-      </label>
-      <label className="flex flex-col text-xs">
-        Start
-        <input type="date" name="startDate" required className="mt-0.5 rounded border border-slate-300 px-2 py-1 text-sm" />
-      </label>
-      <label className="flex flex-col text-xs">
-        End
-        <input type="date" name="endDate" className="mt-0.5 rounded border border-slate-300 px-2 py-1 text-sm" />
-      </label>
-      <label className="flex flex-col text-xs">
-        Crew / sub
-        <input name="assignedTo" className="mt-0.5 w-44 rounded border border-slate-300 px-2 py-1 text-sm" />
-      </label>
-      <button className="rounded-md bg-slate-900 px-3 py-1.5 font-semibold text-white" disabled={pending}>
-        Add
-      </button>
-      <button type="button" onClick={() => setOpen(false)} className="px-2 py-1.5 text-slate-600 underline">
-        Cancel
-      </button>
-      {state?.error && <p className="w-full text-xs text-red-700">{state.error}</p>}
-    </form>
   );
 }

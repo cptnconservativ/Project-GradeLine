@@ -349,7 +349,11 @@ export function criticalPath(activities: readonly ActivityInput[], options: CpmO
   let minFloat = Number.POSITIVE_INFINITY;
   for (const s of result.values()) if (s.status !== "done") minFloat = Math.min(minFloat, s.totalFloat);
   const threshold = Math.max(0, minFloat) + EPS;
-  for (const s of result.values()) s.critical = s.status !== "done" && s.totalFloat <= threshold;
+  for (const s of result.values()) {
+    s.critical = s.status !== "done" && s.totalFloat <= threshold;
+    // Free float can never be more than total float.
+    s.freeFloat = Math.max(0, Math.min(s.freeFloat, s.totalFloat));
+  }
 
   return { activities: result, start, finish, order };
 }

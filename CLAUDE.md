@@ -12,8 +12,9 @@ Plans: `docs/internal-rollout.md` (current plan), `docs/first-steps.md` (build o
 |---|---|
 | `apps/web` | Office web app: Next.js 16 (App Router, Cache Components, `proxy.ts` instead of middleware), Tailwind |
 | `apps/mobile` | Field phone app: Expo SDK 58, Expo Router (`src/app/`), React Native |
-| `packages/core` | Shared business rules in TypeScript: types, time zone and workweek math, **overtime**, QuickBooks export builders, spreadsheet and Buildertrend export readers. Unit-tested with Vitest |
+| `packages/core` | Shared business rules in TypeScript: types, time zone and workweek math, **overtime**, QuickBooks export builders, job scheduling (critical path, crashing, PERT), spreadsheet and Buildertrend export readers. Unit-tested with Vitest |
 | `apps/web/lib/imports.ts` | Server-side Buildertrend import: file to rows, name matching, saving. Buildertrend column headings are a best guess until checked against a real export |
+| `apps/web/lib/schedule.ts` | Loads a job's schedule (items, links, holidays, rain days) and runs the critical path from `packages/core/src/schedule.ts` (work-day calendar, CPM, crashing, PERT). Pages under `apps/web/app/jobs/[id]/schedule` and `apps/web/app/schedule` (look-ahead) |
 | `supabase/migrations` | Database schema as SQL migrations (Postgres + row-level security) |
 | `supabase/seed.sql` | **Fake** demo data for local dev and tests (password `gradeline-demo`) |
 | `supabase/tests/*.test.sql` | Database permission tests, run by `scripts/db-test.ts` |

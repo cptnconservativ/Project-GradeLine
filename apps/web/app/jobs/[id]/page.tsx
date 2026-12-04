@@ -4,10 +4,11 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { getAccess } from "@/lib/access";
 import { FILE_CATEGORIES, formatBytes } from "@/lib/job-files";
+import { loadJobSchedule } from "@/lib/schedule";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "../../site-header";
-import { deleteJobFile, updateScheduleProgress } from "../actions";
-import { AddScheduleItem, FileUploader } from "./job-controls";
+import { deleteJobFile } from "../actions";
+import { FileUploader } from "./job-controls";
 
 /**
  * One job: details, plans and documents, schedule, and labor hours by cost
@@ -55,16 +56,6 @@ interface FileRow {
   profiles: { full_name: string } | null;
 }
 
-interface ScheduleRow {
-  id: string;
-  title: string;
-  start_date: string;
-  end_date: string;
-  assigned_to: string | null;
-  percent_complete: number | null;
-  phase: string | null;
-  source: string;
-}
 
 async function Job({ params }: Pick<PageProps<"/jobs/[id]">, "params">) {
   await connection();
@@ -85,17 +76,13 @@ async function Job({ params }: Pick<PageProps<"/jobs/[id]">, "params">) {
   const canSupervise = access?.canSupervise(job.company_id) ?? false;
   const canManage = access?.canManage(job.company_id) ?? false;
 
-  const [filesResult, scheduleResult, timeResult, importedResult] = await Promise.all([
+  const [filesResult, schedule, timeResult, importedResult] = await Promise.all([
     supabase
       .from("job_files")
       .select("id, category, file_name, size_bytes, description, created_at, profiles(full_name)")
       .eq("job_id", id)
       .order("created_at", { ascending: false }),
-    supabase
-      .from("schedule_items")
-      .select("id, title, start_date, end_date, assigned_to, percent_complete, phase, source")
-      .eq("job_id", id)
-      .order("start_date"),
+    loadJobSchedule(supabase, id, { canSeeCosts: false }),
     supabase
       .from("time_entries")
       .select("clock_in, clock_out, break_minutes, cost_codes(code, name)")
@@ -105,7 +92,6 @@ async function Job({ params }: Pick<PageProps<"/jobs/[id]">, "params">) {
     supabase.from("imported_time_entries").select("total_minutes, cost_code_name, cost_codes(code, name)").eq("job_id", id),
   ]);
   const files = (filesResult.data ?? []) as unknown as FileRow[];
-  const schedule = (scheduleResult.data ?? []) as ScheduleRow[];
 
   // Labor hours by cost code from both sources.
   const hours = new Map<string, { gradeline: number; buildertrend: number }>();
@@ -215,62 +201,63 @@ async function Job({ params }: Pick<PageProps<"/jobs/[id]">, "params">) {
         </div>
       </Card>
 
-      <Card title={`Schedule (${schedule.length})`}>
-        <div className="flex flex-col gap-3 p-4">
-          {canSupervise && <AddScheduleItem companyId={job.company_id} jobId={job.id} />}
-          {schedule.length === 0 ? (
-            <p className="text-sm text-slate-600">Nothing scheduled yet. Add items, or import a Buildertrend schedule.</p>
+      <Card
+        title={
+          <span className="flex items-center justify-between">
+            <span>Schedule ({schedule?.activities.length ?? 0})</span>
+            <Link href={`/jobs/${job.id}/schedule`} className="text-sm font-medium text-blue-700 underline">
+              Open schedule: Gantt, calendar, critical path ›
+            </Link>
+          </span>
+        }
+      >
+        <div className="flex flex-col gap-3 p-4 text-sm">
+          {!schedule || schedule.activities.length === 0 ? (
+            <p className="text-slate-600">
+              Nothing scheduled yet. Open the schedule to add activities, or import a Buildertrend schedule.
+            </p>
           ) : (
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs text-slate-600">
-                <tr>
-                  <th className="py-1 pr-3 font-medium">Item</th>
-                  <th className="py-1 pr-3 font-medium">Dates</th>
-                  <th className="py-1 pr-3 font-medium">Crew / sub</th>
-                  <th className="py-1 pr-3 font-medium">Done</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {schedule.map((item) => (
-                  <tr key={item.id}>
-                    <td className="py-1.5 pr-3">
-                      {item.title}
-                      {item.phase && <span className="ml-2 text-xs text-slate-500">{item.phase}</span>}
-                      {item.source === "buildertrend" && (
-                        <span className="ml-2 rounded bg-slate-100 px-1.5 text-xs text-slate-600">from Buildertrend</span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap py-1.5 pr-3">
-                      {formatDate(item.start_date)}
-                      {item.end_date !== item.start_date && ` – ${formatDate(item.end_date)}`}
-                    </td>
-                    <td className="py-1.5 pr-3 text-slate-600">{item.assigned_to}</td>
-                    <td className="py-1.5 pr-3">
-                      {canSupervise ? (
-                        <form action={updateScheduleProgress} className="flex items-center gap-1">
-                          <input type="hidden" name="itemId" value={item.id} />
-                          <select
-                            name="percent"
-                            defaultValue={String(roundTo25(item.percent_complete))}
-                            className="rounded border border-slate-300 bg-white px-1 py-0.5 text-xs"
-                            aria-label={`Progress for ${item.title}`}
-                          >
-                            {[0, 25, 50, 75, 100].map((p) => (
-                              <option key={p} value={p}>
-                                {p}%
-                              </option>
-                            ))}
-                          </select>
-                          <button className="text-xs text-slate-600 underline">Save</button>
-                        </form>
-                      ) : (
-                        `${item.percent_complete ?? 0}%`
-                      )}
-                    </td>
+            <>
+              <p>
+                Finishes <b>{formatDate(schedule.finish!)}</b>
+                {schedule.lateBy !== null &&
+                  (schedule.lateBy > 0 ? (
+                    <span className="font-semibold text-red-700"> · {schedule.lateBy} work days late</span>
+                  ) : (
+                    <span className="text-green-800"> · on track for the required finish</span>
+                  ))}
+              </p>
+              <table className="w-full text-left">
+                <thead className="text-xs text-slate-600">
+                  <tr>
+                    <th className="py-1 pr-3 font-medium">Coming up</th>
+                    <th className="py-1 pr-3 font-medium">Dates</th>
+                    <th className="py-1 pr-3 font-medium">Crew / sub</th>
+                    <th className="py-1 pr-3 font-medium">Done</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {schedule.activities
+                    .filter((a) => a.status !== "done")
+                    .sort((x, y) => x.start.localeCompare(y.start))
+                    .slice(0, 6)
+                    .map((a) => (
+                      <tr key={a.id}>
+                        <td className={`py-1.5 pr-3 ${a.critical ? "font-semibold text-red-800" : ""}`}>
+                          {a.title}
+                          {a.critical && <span className="ml-2 text-xs font-normal text-red-700">critical</span>}
+                        </td>
+                        <td className="whitespace-nowrap py-1.5 pr-3">
+                          {formatDate(a.start)}
+                          {a.finish !== a.start && ` – ${formatDate(a.finish)}`}
+                        </td>
+                        <td className="py-1.5 pr-3 text-slate-600">{a.assignedTo}</td>
+                        <td className="py-1.5 pr-3">{a.percent}%</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </>
           )}
         </div>
       </Card>
@@ -309,10 +296,6 @@ async function Job({ params }: Pick<PageProps<"/jobs/[id]">, "params">) {
       </Card>
     </>
   );
-}
-
-function roundTo25(value: number | null) {
-  return Math.round((value ?? 0) / 25) * 25;
 }
 
 function Card({ title, children }: { title: ReactNode; children: ReactNode }) {

@@ -123,7 +123,20 @@ Stop the app with **Ctrl+C** in the terminal.
   - Importing the same rows twice is safe: rows already brought in are skipped. **Undo this import** removes everything that file brought in.
   - Imported Buildertrend time is kept separate from GradeLine time. It is never sent to payroll.
   - **Real exports contain real employee data.** Keep them in the git-ignored `data/` folder or outside the project, never in the repo.
-- **Jobs**: click a job to see its plans and documents, schedule and labor hours. Foremen, supervisors and office staff can upload files (up to 100 MB each) and add schedule items; everyone at that company can open the files; only office staff can delete them. Files are stored privately in Supabase Storage and open through a link that expires after two minutes.
+- **Jobs**: click a job to see its plans and documents, schedule and labor hours. Foremen, supervisors and office staff can upload files (up to 100 MB each); everyone at that company can open the files; only office staff can delete them. Files are stored privately in Supabase Storage and open through a link that expires after two minutes.
+
+### Try job scheduling (Gantt, calendar, critical path, crash, PERT)
+
+On a job page, click **Open schedule**. The demo jobs with full schedules are **P-2601** (PEI) and **B-2601** (Boom). Sign in as `boom.admin@example.com` to see everything.
+
+- **Activities** tab: add the work in order. *Days* is work days (0 = a milestone such as an inspection). *Waits for* lists the row numbers the activity waits on: `3` means "starts after 3 finishes", `3SS+2` means "starts 2 work days after 3 starts", `3FF` means "finishes when 3 finishes". *Not before* holds an activity back to a date (a permit, a delivery). GradeLine refuses links that would make a loop.
+- **Gantt**: red bars are the **critical path** (any slip moves the finish date), blue bars have **float** (the dashed tail shows how far they can slip), gray is done. Weekends, holidays (amber) and rain days (blue stripes) are skipped. The red line is today; the purple line is the required finish.
+- **Calendar**: the month view. Foremen and office can log a **rain or lost day** here; work moves to the next work day.
+- **PERT**: give activities a best-case and worst-case length and GradeLine shows the expected finish and the chance of making the required date.
+- **Crash** (office only): enter the shortest each activity can be done in and what each day saved costs (overtime, extra crew). Pick a target date and GradeLine finds the **cheapest** way to get there. Nothing changes until you click **Apply**. The demo crash costs are made up.
+- **Baseline** (office, under *Schedule settings and baseline*): saves today's plan. The Gantt then shows it as a gray line under each bar, and Activities shows how many days each one has slipped.
+- **Work week**: each company defaults to Monday–Friday. A job can switch to Monday–Saturday or 7 days in *Schedule settings*. Company holidays are managed at the bottom of the **Schedule** menu page.
+- **Schedule** menu: the **3-week look-ahead** for every job you can see, by crew or by job, with a Print button for the trailer wall.
 
 ---
 
