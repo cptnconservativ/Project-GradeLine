@@ -60,6 +60,14 @@ async function Imports() {
 
   return (
     <>
+      <Link href="/imports/quickbooks" className="flex items-center justify-between rounded-lg bg-white p-5 shadow-sm hover:ring-2 hover:ring-slate-300">
+        <span>
+          <span className="block text-lg font-semibold">QuickBooks lists</span>
+          <span className="text-sm text-slate-600">Bring in employees, customers, jobs and service items from QuickBooks Desktop, and link employees for payroll.</span>
+        </span>
+        <span className="text-slate-500">›</span>
+      </Link>
+
       <UploadForm companies={companies} />
 
       <section>

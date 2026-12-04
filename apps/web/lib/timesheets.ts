@@ -38,6 +38,7 @@ export interface TimesheetEntry {
   id: string;
   companyId: string;
   userId: string;
+  employmentId: string;
   employeeName: string;
   qbEmployeeName: string | null;
   clockIn: string;
@@ -48,8 +49,11 @@ export interface TimesheetEntry {
   reviewNote: string | null;
   /** Set when a foreman or the office punched for this person. */
   punchedBy: string | null;
-  job: { number: string | null; name: string; qbCustomerJob: string | null } | null;
-  costCode: { code: string; name: string; qbServiceItem: string | null } | null;
+  job: { id: string; number: string | null; name: string; qbCustomerJob: string | null; isOverhead: boolean } | null;
+  costCode: { id: string; code: string; name: string; qbServiceItem: string | null } | null;
+  /** Regular / overtime split already sent to payroll (exported shifts). */
+  exportedRegularMinutes: number | null;
+  exportedOvertimeMinutes: number | null;
   equipment: string | null;
   /** Local work date (YYYY-MM-DD) in the company's time zone. */
   workDate: string;
@@ -78,7 +82,8 @@ export interface Timesheet {
 }
 
 const ENTRY_FIELDS = `
-  id, company_id, clock_in, clock_out, break_minutes, status, notes, review_note, cost_code_id,
+  id, company_id, employment_id, job_id, clock_in, clock_out, break_minutes, status, notes, review_note, cost_code_id,
+  exported_regular_minutes, exported_overtime_minutes,
   clock_in_latitude, clock_in_longitude, clock_in_accuracy_m,
   clock_out_latitude, clock_out_longitude, clock_out_accuracy_m,
   jobs(number, name, job_type, latitude, longitude, geofence_radius_m, qb_customer_job),
@@ -93,6 +98,10 @@ const ENTRY_FIELDS = `
 interface EntryRow {
   id: string;
   company_id: string;
+  employment_id: string;
+  job_id: string;
+  exported_regular_minutes: number | null;
+  exported_overtime_minutes: number | null;
   clock_in: string;
   clock_out: string | null;
   break_minutes: number;
@@ -244,6 +253,7 @@ export async function loadTimesheet(
       id: r.id,
       companyId: r.company_id,
       userId: uid,
+      employmentId: r.employment_id,
       employeeName: name,
       qbEmployeeName: r.employments?.qb_employee_name ?? null,
       clockIn: r.clock_in,
@@ -253,10 +263,15 @@ export async function loadTimesheet(
       notes: r.notes,
       reviewNote: r.review_note,
       punchedBy: punchedBy(r, uid),
-      job: job ? { number: job.number, name: job.name, qbCustomerJob: job.qb_customer_job } : null,
-      costCode: r.cost_codes
-        ? { code: r.cost_codes.code, name: r.cost_codes.name, qbServiceItem: r.cost_codes.qb_service_item }
+      job: job
+        ? { id: r.job_id, number: job.number, name: job.name, qbCustomerJob: job.qb_customer_job, isOverhead: job.job_type === "overhead" }
         : null,
+      costCode:
+        r.cost_codes && r.cost_code_id
+          ? { id: r.cost_code_id, code: r.cost_codes.code, name: r.cost_codes.name, qbServiceItem: r.cost_codes.qb_service_item }
+          : null,
+      exportedRegularMinutes: r.exported_regular_minutes,
+      exportedOvertimeMinutes: r.exported_overtime_minutes,
       equipment: r.equipment?.unit_number ?? null,
       workDate: localDate(r.clock_in, tz),
       workedMinutes: r.clock_out ? workedMinutes(r.clock_in, r.clock_out, r.break_minutes) : 0,

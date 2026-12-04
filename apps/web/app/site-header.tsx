@@ -2,7 +2,7 @@ import Link from "next/link";
 import { signOut } from "./login/actions";
 
 /** Top bar on every signed-in page: app name, main links and Sign out. */
-export function SiteHeader({ current }: { current: "dashboard" | "timesheets" | "jobs" | "schedule" | "imports" }) {
+export function SiteHeader({ current }: { current: "dashboard" | "timesheets" | "payroll" | "jobs" | "schedule" | "imports" }) {
   const link = (href: string, label: string, active: boolean) => (
     <Link
       href={href}
@@ -20,6 +20,7 @@ export function SiteHeader({ current }: { current: "dashboard" | "timesheets" | 
       <nav className="flex gap-1">
         {link("/", "Dashboard", current === "dashboard")}
         {link("/timesheets", "Timesheets", current === "timesheets")}
+        {link("/payroll", "Payroll", current === "payroll")}
         {link("/jobs", "Jobs", current === "jobs")}
         {link("/schedule", "Schedule", current === "schedule")}
         {link("/imports", "Imports", current === "imports")}
