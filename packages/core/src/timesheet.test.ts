@@ -22,6 +22,13 @@ describe("timesheetFlags", () => {
     expect(kinds(base)).toEqual([]);
   });
 
+  it("flags punches made with no signal", () => {
+    expect(timesheetFlags({ ...base, clockInOffline: true })).toEqual([
+      { flag: "offline", message: "Clock-in made with no signal (time from the phone's clock)" },
+    ]);
+    expect(timesheetFlags({ ...base, clockInOffline: true, clockOutOffline: true })[0]!.message).toContain("Clock-in and clock-out");
+  });
+
   it("flags a missing cost code", () => {
     expect(kinds({ ...base, costCodeId: null })).toEqual(["no_cost_code"]);
   });

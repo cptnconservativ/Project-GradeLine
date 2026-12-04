@@ -162,3 +162,31 @@ select tests.assert_equal(
   (select ok from public.crew_clock_out(array['e0000000-0000-4000-8000-000000000003']::uuid[], 30)),
   true, 'office can clock out someone who forgot');
 reset role;
+
+-- Offline punches -----------------------------------------------------------------
+-- The phone sends a punch made with no signal: its own id, the phone's time,
+-- and the offline flag. Sending it again is refused as a duplicate.
+select tests.login_as('aa000000-0000-4000-8000-000000000007'); -- Casey, Boom carpenter
+insert into public.time_entries (id, client_id, company_id, employment_id, job_id, clock_in, clock_in_offline)
+values ('0f000000-0000-4000-8000-000000000001', '0f000000-0000-4000-8000-000000000001',
+        'c0000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000007',
+        'f0000000-0000-4000-8000-000000000005', now() - interval '3 hours', true);
+select tests.assert_equal(
+  (select clock_in_offline from public.time_entries where id = '0f000000-0000-4000-8000-000000000001'),
+  true, 'a punch made with no signal is kept with its phone time and flagged');
+select tests.assert_refused($$
+  insert into public.time_entries (id, client_id, company_id, employment_id, job_id, clock_in, clock_in_offline)
+  values ('0f000000-0000-4000-8000-000000000001', '0f000000-0000-4000-8000-000000000001',
+          'c0000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000007',
+          'f0000000-0000-4000-8000-000000000005', now() - interval '3 hours', true) $$,
+  'sending the same offline punch twice does not create a second shift');
+select tests.assert_refused($$
+  update public.time_entries set clock_out = now() + interval '2 hours', status = 'submitted'
+  where id = '0f000000-0000-4000-8000-000000000001' $$,
+  'a phone cannot punch out in the future');
+update public.time_entries set clock_out = now() - interval '1 hour', status = 'submitted', clock_out_offline = true
+where id = '0f000000-0000-4000-8000-000000000001';
+select tests.assert_equal(
+  (select (status, clock_out_offline)::text from public.time_entries where id = '0f000000-0000-4000-8000-000000000001'),
+  '(submitted,t)', 'an offline clock-out syncs later');
+reset role;

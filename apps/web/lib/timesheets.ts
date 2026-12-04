@@ -83,7 +83,7 @@ export interface Timesheet {
 
 const ENTRY_FIELDS = `
   id, company_id, employment_id, job_id, clock_in, clock_out, break_minutes, status, notes, review_note, cost_code_id,
-  exported_regular_minutes, exported_overtime_minutes,
+  exported_regular_minutes, exported_overtime_minutes, clock_in_offline, clock_out_offline,
   clock_in_latitude, clock_in_longitude, clock_in_accuracy_m,
   clock_out_latitude, clock_out_longitude, clock_out_accuracy_m,
   jobs(number, name, job_type, latitude, longitude, geofence_radius_m, qb_customer_job),
@@ -102,6 +102,8 @@ interface EntryRow {
   job_id: string;
   exported_regular_minutes: number | null;
   exported_overtime_minutes: number | null;
+  clock_in_offline: boolean;
+  clock_out_offline: boolean;
   clock_in: string;
   clock_out: string | null;
   break_minutes: number;
@@ -288,6 +290,8 @@ export async function loadTimesheet(
             ? { latitude: Number(job.latitude), longitude: Number(job.longitude), radiusMeters: job.geofence_radius_m }
             : null,
         isOverheadJob: job?.job_type === "overhead",
+        clockInOffline: r.clock_in_offline,
+        clockOutOffline: r.clock_out_offline,
       }),
     });
   }
