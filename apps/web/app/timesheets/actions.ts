@@ -30,7 +30,8 @@ export async function approveEntries(_prev: ActionState, formData: FormData): Pr
     .from("time_entries")
     .update({ status: "approved", review_note: null })
     .in("id", ids)
-    .eq("status", "submitted")
+    // A sent-back entry can be approved once the office has sorted it out.
+    .in("status", ["submitted", "rejected"])
     .select("id");
   if (error) return { error: friendly(error.message) };
   if ((data ?? []).length === 0) return { error: "Nothing was approved. Only finished entries can be approved." };

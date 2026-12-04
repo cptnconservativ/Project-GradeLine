@@ -74,7 +74,7 @@ export function EntryActions({
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex gap-1">
-        {status === "submitted" && (
+        {(status === "submitted" || status === "rejected") && (
           <form action={approve}>
             <input type="hidden" name="entryId" value={entryId} />
             <button className={`${button} border-green-700 text-green-800`} disabled={approving}>
