@@ -36,7 +36,17 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "GradeLine records your location only when you clock in and out, so the office can confirm you were at the job site. It never tracks you off the clock."
+          "locationWhenInUsePermission": "GradeLine records your location only when you clock in and out, so the office can confirm you were at the job site. It never tracks you off the clock.",
+          "locationAlwaysAndWhenInUsePermission": "Only if you turn on the job site alert: GradeLine tells you if you leave the job site while you are clocked in. It is switched off when you clock out and never tracks you off the clock.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0F172A"
         }
       ]
     ],

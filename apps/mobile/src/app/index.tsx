@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   FlatList,
   Pressable,
   RefreshControl,
@@ -15,6 +16,8 @@ import { BigButton, CompanyBadge } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { fetchClockData, type ClockData, type Job } from '@/lib/clock';
 import { canRunCrew } from '@/lib/crew';
+import { dismissProblems } from '@/lib/offline';
+import { syncReminders } from '@/lib/reminders';
 import { supabase } from '@/lib/supabase';
 import { colors, spacing } from '@/lib/theme';
 
@@ -24,6 +27,8 @@ import { colors, spacing } from '@/lib/theme';
  * Clocked out: lists the jobs at the companies you work for. Tap one to clock in.
  * Clocked in: shows the job, task and machine and how long you've been on,
  * with "Switch job or task" and "Clock out".
+ * No signal: works from what the phone saved, and punches wait on the phone
+ * until they can be sent (see lib/offline.ts).
  */
 export default function ClockScreen() {
   const { session } = useAuth();
@@ -34,6 +39,8 @@ export default function ClockScreen() {
   const [switching, setSwitching] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
+  const [sending, setSending] = useState(false);
+
   // Reload every time this screen comes back into view (e.g. after clocking in).
   useFocusEffect(
     useCallback(() => {
@@ -42,9 +49,27 @@ export default function ClockScreen() {
         setData(next);
         setSwitching(false);
         setNow(Date.now());
+        if (!next.offline) {
+          const job = next.jobs.find((j) => j.id === next.openEntry?.job_id) ?? null;
+          void syncReminders(next.openEntry, job);
+        }
       });
     }, [userId]),
   );
+
+  // While punches are waiting for signal: try again every 30 seconds and
+  // whenever the app comes back to the front.
+  const waiting = (data?.pending ?? 0) > 0;
+  useEffect(() => {
+    if (!userId || !waiting) return;
+    const retry = () => fetchClockData(userId).then(setData);
+    const timer = setInterval(retry, 30_000);
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && retry());
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [userId, waiting]);
 
   // Tick every 30 seconds so the "on the clock" time stays current.
   useEffect(() => {
@@ -67,7 +92,14 @@ export default function ClockScreen() {
     );
   }
 
-  const { name, employments, jobs, openEntry, rejected } = data;
+  const { name, employments, jobs, openEntry, rejected, offline, savedAt, pending, problems } = data;
+
+  async function sendNow() {
+    if (!userId) return;
+    setSending(true);
+    setData(await fetchClockData(userId));
+    setSending(false);
+  }
   const isForeman = canRunCrew(employments);
   const crewButton = isForeman ? (
     <Pressable style={styles.crewButton} accessibilityRole="button" onPress={() => router.push('/crew')}>
@@ -92,10 +124,58 @@ export default function ClockScreen() {
           <Text style={styles.title}>Hi, {name.split(' ')[0] || 'there'}</Text>
           <Text style={styles.muted}>{openEntry ? 'You are on the clock' : 'You are clocked out'}</Text>
         </View>
-        <Pressable onPress={() => supabase.auth.signOut()} hitSlop={12}>
-          <Text style={styles.link}>Sign out</Text>
-        </Pressable>
+        <View style={styles.headerLinks}>
+          <Pressable onPress={() => router.push('/reminders')} hitSlop={12}>
+            <Text style={styles.link}>Reminders</Text>
+          </Pressable>
+          <Pressable onPress={() => supabase.auth.signOut()} hitSlop={12}>
+            <Text style={styles.link}>Sign out</Text>
+          </Pressable>
+        </View>
       </View>
+      {(offline || pending > 0) && (
+        <View style={styles.offlineBox}>
+          <Text style={styles.offlineTitle}>{offline ? 'No signal' : 'Waiting to send'}</Text>
+          {pending > 0 && (
+            <Text style={styles.offlineText}>
+              {pending === 1 ? '1 punch is' : `${pending} punches are`} saved on this phone with the right times. They send
+              automatically when you have signal.
+            </Text>
+          )}
+          {offline && savedAt && (
+            <Text style={styles.offlineText}>
+              Showing jobs saved {new Date(savedAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.
+            </Text>
+          )}
+          <Pressable style={styles.sendButton} onPress={sendNow} disabled={sending} accessibilityRole="button">
+            <Text style={styles.sendButtonText}>{sending ? 'Trying…' : pending > 0 ? 'Send now' : 'Try again'}</Text>
+          </Pressable>
+        </View>
+      )}
+      {problems.length > 0 && (
+        <View style={styles.problemBox}>
+          <Text style={styles.problemTitle}>Some punches were not saved</Text>
+          {problems.map((p, i) => (
+            <Text key={i} style={styles.problemText}>
+              {p}
+            </Text>
+          ))}
+          <Text style={styles.problemText}>Tell the office so they can fix your time.</Text>
+          <Pressable
+            style={styles.sendButton}
+            onPress={async () => {
+              if (!userId) return;
+              await dismissProblems(userId);
+              setData({ ...data, problems: [] });
+            }}>
+            <Text style={styles.sendButtonText}>OK, got it</Text>
+          </Pressable>
+        </View>
+      )}
+      <Pressable style={styles.scheduleLink} onPress={() => router.push('/schedule')} accessibilityRole="button">
+        <Text style={styles.scheduleLinkText}>📅  Schedule: next 3 weeks</Text>
+        <Text style={styles.chevron}>›</Text>
+      </Pressable>
       {rejected.length > 0 && (
         <View style={styles.warning}>
           <Text style={styles.warningTitle}>
@@ -222,6 +302,53 @@ const styles = StyleSheet.create({
   muted: { fontSize: 15, color: colors.muted },
   detail: { fontSize: 16, color: colors.text },
   link: { fontSize: 16, color: colors.muted, textDecorationLine: 'underline' },
+  headerLinks: { flexDirection: 'row', gap: spacing.md },
+  offlineBox: {
+    backgroundColor: '#FEF3C7',
+    borderColor: '#B45309',
+    borderWidth: 2,
+    borderRadius: 10,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  offlineTitle: { fontSize: 18, fontWeight: '800', color: '#78350F' },
+  offlineText: { fontSize: 15, color: '#78350F' },
+  sendButton: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.xs,
+    minHeight: 48,
+    paddingHorizontal: spacing.lg,
+    borderRadius: 10,
+    backgroundColor: '#78350F',
+    justifyContent: 'center',
+  },
+  sendButtonText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
+  problemBox: {
+    backgroundColor: '#FEE2E2',
+    borderColor: colors.danger,
+    borderWidth: 2,
+    borderRadius: 10,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  problemTitle: { fontSize: 18, fontWeight: '800', color: '#7F1D1D' },
+  problemText: { fontSize: 15, color: '#7F1D1D' },
+  scheduleLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.md,
+    minHeight: 56,
+    borderRadius: 12,
+    backgroundColor: colors.card,
+  },
+  scheduleLinkText: { fontSize: 18, fontWeight: '700', color: colors.text },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '700',

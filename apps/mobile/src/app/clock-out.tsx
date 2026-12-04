@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BigButton } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { clockOut } from '@/lib/clock';
 import { notify } from '@/lib/dialogs';
 import { colors, spacing } from '@/lib/theme';
@@ -28,6 +29,8 @@ const BREAK_CHOICES = [0, 15, 30, 45, 60];
 
 export default function ClockOutScreen() {
   const { entryId, clockIn } = useLocalSearchParams<{ entryId: string; clockIn: string }>();
+  const { session } = useAuth();
+  const userId = session?.user.id;
   const [breakMinutes, setBreakMinutes] = useState<number | null>(null);
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,13 +41,16 @@ export default function ClockOutScreen() {
   );
 
   async function submit() {
-    if (breakMinutes === null) return;
+    if (breakMinutes === null || !userId) return;
     setBusy(true);
-    const error = await clockOut({ entryId, breakMinutes, notes });
+    const result = await clockOut({ userId, entryId, breakMinutes, notes });
     setBusy(false);
-    if (error) {
-      notify('Could not clock out', error);
+    if (result.error) {
+      notify('Could not clock out', result.error);
       return;
+    }
+    if (result.waiting) {
+      notify('Saved on this phone', 'No signal right now. Your clock-out time is saved and will be sent as soon as you have signal.');
     }
     router.back();
   }

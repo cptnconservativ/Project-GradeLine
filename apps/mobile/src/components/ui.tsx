@@ -4,7 +4,7 @@ import type { Company } from '@/lib/clock';
 import { colors, spacing } from '@/lib/theme';
 
 /** Small colored tag showing which company something belongs to (PEI / Boom). */
-export function CompanyBadge({ company }: { company: Company }) {
+export function CompanyBadge({ company }: { company: Pick<Company, 'short_name' | 'color'> }) {
   return (
     <View style={[styles.badge, { backgroundColor: company.color }]}>
       <Text style={styles.badgeText}>{company.short_name}</Text>

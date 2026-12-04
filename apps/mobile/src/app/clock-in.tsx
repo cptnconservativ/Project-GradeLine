@@ -12,16 +12,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BigButton, CompanyBadge, OptionRow } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import {
-  clockIn,
-  fetchClockInOptions,
-  type Company,
-  type CostCode,
-  type Equipment,
-  type Job,
-} from '@/lib/clock';
+import { clockIn, loadClockInOptions, type ClockInOptions } from '@/lib/clock';
 import { notify } from '@/lib/dialogs';
-import { supabase } from '@/lib/supabase';
 import { colors, spacing } from '@/lib/theme';
 
 /**
@@ -32,14 +24,10 @@ import { colors, spacing } from '@/lib/theme';
  *
  * Opened from the home screen with ?jobId=…, plus &switchFrom=<entry id>
  * when switching jobs/tasks mid-day (the old entry is closed at the same time).
+ * Works with no signal: the punch is saved on the phone and sent later.
  */
 
-type Options = {
-  job: Job & { companies: Company | null };
-  costCodes: CostCode[];
-  equipment: Equipment[];
-  employmentId: string | null;
-};
+type Options = ClockInOptions;
 
 const NO_EQUIPMENT = 'none';
 
@@ -58,17 +46,7 @@ export default function ClockInScreen() {
 
   useEffect(() => {
     if (!jobId || !userId) return;
-    (async () => {
-      const result = await fetchClockInOptions(jobId);
-      const { data: employment } = await supabase
-        .from('employments')
-        .select('id')
-        .eq('user_id', userId)
-        .eq('company_id', result.job.company_id)
-        .eq('active', true)
-        .maybeSingle();
-      return { ...result, employmentId: employment?.id ?? null };
-    })().then(setOptions, (error: Error) => setLoadError(error.message));
+    loadClockInOptions(userId, jobId).then(setOptions, (error: Error) => setLoadError(error.message));
   }, [jobId, userId]);
 
   if (loadError) {
@@ -96,24 +74,29 @@ export default function ClockInScreen() {
   const query = search.trim().toLowerCase();
 
   async function submit() {
-    if (!options?.employmentId) {
+    if (!options?.employmentId || !userId) {
       notify('Not set up', `You are not an active employee of ${job.companies?.short_name ?? 'this company'}.`);
       return;
     }
     setBusy(true);
-    const error = await clockIn({
+    const result = await clockIn({
+      userId,
       companyId: job.company_id,
       employmentId: options.employmentId,
-      jobId: job.id,
-      costCodeId,
-      equipmentId: equipmentId === NO_EQUIPMENT ? null : equipmentId,
+      job,
+      costCode: costCodes.find((c) => c.id === costCodeId) ?? null,
+      equipment: equipment.find((e) => e.id === equipmentId) ?? null,
       switchFrom: switchFrom ?? null,
+      labels: { companyId: job.company_id },
     });
     setBusy(false);
-    if (error) {
-      notify('Could not clock in', error);
+    if (result.error) {
+      notify('Could not clock in', result.error);
       if (switchFrom) router.back(); // the old entry may have closed; show the real state
       return;
+    }
+    if (result.waiting) {
+      notify('Saved on this phone', "No signal right now. Your clock-in time is saved and will be sent as soon as you have signal. Keep the app installed and signed in.");
     }
     router.back();
   }
@@ -145,6 +128,7 @@ export default function ClockInScreen() {
           {job.number} {job.name}
         </Text>
         {switchFrom && <Text style={styles.muted}>Switching: your current entry ends now.</Text>}
+        {options.offline && <Text style={styles.offline}>No signal: using the job list saved on this phone.</Text>}
       </View>
       <Text style={styles.sectionTitle}>
         {step === 'task' ? 'What are you working on?' : 'What machine are you running?'}
@@ -250,6 +234,7 @@ const styles = StyleSheet.create({
   },
   jobName: { fontSize: 19, fontWeight: '700', color: colors.text },
   muted: { fontSize: 15, color: colors.muted },
+  offline: { fontSize: 15, fontWeight: '700', color: '#92400E' },
   sectionTitle: {
     fontSize: 20,
     fontWeight: '800',

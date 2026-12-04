@@ -1,4 +1,17 @@
 import { getLocationStamp } from './location';
+import {
+  enqueue,
+  getSyncState,
+  isConnectionProblem,
+  loadCache,
+  withTimeout,
+  newEntryId,
+  saveCache,
+  syncPunches,
+  type PendingPunch,
+  type PunchLabels,
+} from './offline';
+import { remindersAfterClockIn, remindersAfterClockOut } from './reminders';
 import { supabase } from './supabase';
 
 /**
@@ -28,23 +41,29 @@ export interface Job {
   name: string;
   address: string | null;
   job_type?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  geofence_radius_m?: number | null;
 }
 
 export interface CostCode {
   id: string;
   code: string;
   name: string;
+  company_id?: string;
 }
 
 export interface Equipment {
   id: string;
   unit_number: string;
   name: string;
+  company_id?: string;
 }
 
 export interface OpenEntry {
   id: string;
   company_id: string;
+  job_id?: string;
   clock_in: string;
   jobs: { number: string | null; name: string } | null;
   cost_codes: { code: string; name: string } | null;
@@ -66,13 +85,91 @@ export interface ClockData {
   jobs: Job[];
   openEntry: OpenEntry | null;
   rejected: RecentEntry[];
+  /** No signal: this is what the phone saved last time (savedAt), plus punches made since. */
+  offline: boolean;
+  savedAt: string | null;
+  /** Punches saved on the phone and not sent yet. */
+  pending: number;
+  /** Punches the database refused. */
+  problems: string[];
 }
 
-const OPEN_ENTRY_FIELDS =
-  'id, company_id, clock_in, jobs(number, name), cost_codes(code, name), equipment(unit_number, name)';
+type ServerData = Omit<ClockData, 'offline' | 'savedAt' | 'pending' | 'problems'> & {
+  costCodes: CostCode[];
+  equipment: Equipment[];
+};
 
-/** Loads the home screen: who you are, where you can clock in, and whether you're on the clock. */
+const OPEN_ENTRY_FIELDS =
+  'id, company_id, job_id, clock_in, jobs(number, name), cost_codes(code, name), equipment(unit_number, name)';
+
+/**
+ * Loads the home screen: who you are, where you can clock in, and whether
+ * you're on the clock. Sends any waiting punches first. With no signal it
+ * uses what the phone saved last time, updated with punches made since.
+ */
 export async function fetchClockData(userId: string): Promise<ClockData> {
+  const sync = await syncPunches(userId);
+  let server: ServerData | null = null;
+  let savedAt: string | null = null;
+  let offline = false;
+  try {
+    server = await withTimeout(fetchServerData(userId));
+    await saveCache(userId, 'clock', server);
+  } catch (error) {
+    if (!isConnectionProblem(error instanceof Error ? error.message : String(error))) throw error;
+    const cached = await loadCache<ServerData>(userId, 'clock');
+    offline = true;
+    server = cached?.value ?? null;
+    savedAt = cached?.savedAt ?? null;
+  }
+  const base: ServerData = server ?? {
+    name: '',
+    employments: [],
+    jobs: [],
+    openEntry: null,
+    rejected: [],
+    costCodes: [],
+    equipment: [],
+  };
+  return {
+    name: base.name,
+    employments: base.employments,
+    jobs: base.jobs,
+    rejected: base.rejected,
+    openEntry: withPendingPunches(base.openEntry, sync.pending),
+    offline,
+    savedAt,
+    pending: sync.pending.length,
+    problems: sync.problems,
+  };
+}
+
+/** What the screen should show once punches still on the phone are counted. */
+function withPendingPunches(open: OpenEntry | null, pending: PendingPunch[]): OpenEntry | null {
+  let current = open;
+  for (const p of pending) {
+    if (p.kind === 'clock_out' && current?.id === p.entryId) current = null;
+    if (p.kind === 'clock_in') {
+      current = {
+        id: p.entryId,
+        company_id: p.companyId,
+        job_id: p.jobId,
+        clock_in: p.at,
+        jobs: p.labels.job,
+        cost_codes: p.labels.costCode,
+        equipment: p.labels.equipment,
+      };
+    }
+  }
+  return current;
+}
+
+function throwIfFailed(...results: { error: { message: string } | null }[]) {
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw new Error(failed.error.message);
+}
+
+async function fetchServerData(userId: string): Promise<ServerData> {
   const [profile, employmentResult] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle(),
     supabase
@@ -82,14 +179,15 @@ export async function fetchClockData(userId: string): Promise<ClockData> {
       .eq('active', true),
   ]);
 
+  throwIfFailed(profile, employmentResult);
   const employments = (employmentResult.data ?? []) as unknown as Employment[];
   const companyIds = employments.map((e) => e.company_id);
   const employmentIds = employments.map((e) => e.id);
 
-  const [jobResult, openResult, rejectedResult] = await Promise.all([
+  const [jobResult, openResult, rejectedResult, codeResult, equipmentResult] = await Promise.all([
     supabase
       .from('jobs')
-      .select('id, company_id, number, name, address')
+      .select('id, company_id, number, name, address, job_type, latitude, longitude, geofence_radius_m')
       .in('company_id', companyIds)
       .in('status', ['active', 'scheduled'])
       .order('number'),
@@ -108,7 +206,16 @@ export async function fetchClockData(userId: string): Promise<ClockData> {
       .eq('status', 'rejected')
       .order('clock_in', { ascending: false })
       .limit(10),
+    // Saved on the phone so clocking in works with no signal.
+    supabase.from('cost_codes').select('id, code, name, company_id').in('company_id', companyIds).eq('active', true).order('code'),
+    supabase
+      .from('equipment')
+      .select('id, unit_number, name, company_id')
+      .in('company_id', companyIds)
+      .eq('active', true)
+      .order('unit_number'),
   ]);
+  throwIfFailed(jobResult, openResult, rejectedResult, codeResult, equipmentResult);
 
   return {
     name: profile.data?.full_name ?? '',
@@ -116,17 +223,67 @@ export async function fetchClockData(userId: string): Promise<ClockData> {
     jobs: (jobResult.data ?? []) as Job[],
     openEntry: (openResult.data ?? null) as unknown as OpenEntry | null,
     rejected: (rejectedResult.data ?? []) as unknown as RecentEntry[],
+    costCodes: (codeResult.data ?? []) as CostCode[],
+    equipment: (equipmentResult.data ?? []) as Equipment[],
   };
+}
+
+/** Shop / Yard jobs use the non-job 90-xxx codes; real jobs use the rest. */
+function codesForJob(all: CostCode[], isOverhead: boolean): CostCode[] {
+  const codes = all.filter((c) => c.code.startsWith('90-') === isOverhead);
+  return codes.length > 0 ? codes : all;
+}
+
+export interface ClockInOptions {
+  job: Job & { companies: Company | null };
+  costCodes: CostCode[];
+  equipment: Equipment[];
+  employmentId: string | null;
+  offline: boolean;
+}
+
+/** Options for clocking yourself in to one job, from the server or (no signal) the phone's saved copy. */
+export async function loadClockInOptions(userId: string, jobId: string): Promise<ClockInOptions> {
+  try {
+    const result = await withTimeout(fetchClockInOptions(jobId));
+    const { data: employment, error } = await withTimeout(
+      supabase
+        .from('employments')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('company_id', result.job.company_id)
+        .eq('active', true)
+        .maybeSingle(),
+    );
+    if (error) throw new Error(error.message);
+    return { ...result, employmentId: employment?.id ?? null, offline: false };
+  } catch (error) {
+    if (!isConnectionProblem(error instanceof Error ? error.message : String(error))) throw error;
+    const cached = (await loadCache<ServerData>(userId, 'clock'))?.value;
+    const job = cached?.jobs.find((j) => j.id === jobId);
+    if (!cached || !job) throw new Error('No signal, and this job is not saved on the phone yet.');
+    const employment = cached.employments.find((e) => e.company_id === job.company_id);
+    return {
+      job: { ...job, companies: employment?.companies ?? null },
+      costCodes: codesForJob(
+        cached.costCodes.filter((c) => c.company_id === job.company_id),
+        job.job_type === 'overhead',
+      ),
+      equipment: cached.equipment.filter((e) => e.company_id === job.company_id),
+      employmentId: employment?.id ?? null,
+      offline: true,
+    };
+  }
 }
 
 /** One job plus the cost codes and equipment someone can pick when clocking in to it. */
 export async function fetchClockInOptions(jobId: string) {
   const job = await supabase
     .from('jobs')
-    .select('id, company_id, number, name, address, job_type, companies(id, short_name, color)')
+    .select('id, company_id, number, name, address, job_type, latitude, longitude, geofence_radius_m, companies(id, short_name, color)')
     .eq('id', jobId)
     .single();
-  if (job.error) throw job.error;
+  if (job.error) throw new Error(job.error.message);
 
   const [costCodes, equipment] = await Promise.all([
     supabase
@@ -143,15 +300,10 @@ export async function fetchClockInOptions(jobId: string) {
       .order('unit_number'),
   ]);
 
-  // Shop / Yard jobs use the non-job 90-xxx codes; real jobs use the rest.
-  const isOverhead = job.data.job_type === 'overhead';
-  const codes = ((costCodes.data ?? []) as CostCode[]).filter(
-    (c) => c.code.startsWith('90-') === isOverhead,
-  );
-
+  throwIfFailed(costCodes, equipment);
   return {
     job: job.data as unknown as Job & { companies: Company | null },
-    costCodes: codes.length > 0 ? codes : ((costCodes.data ?? []) as CostCode[]),
+    costCodes: codesForJob((costCodes.data ?? []) as CostCode[], job.data.job_type === 'overhead'),
     equipment: (equipment.data ?? []) as Equipment[],
   };
 }
@@ -178,71 +330,85 @@ export function friendlyError(message: string): string {
   return message;
 }
 
-/**
- * Clocks in. If `switchFrom` is given, that entry is clocked out at the same
- * moment first, so switching jobs or tasks mid-day leaves no gap.
- */
-export async function clockIn(options: {
-  companyId: string;
-  employmentId: string;
-  jobId: string;
-  costCodeId: string | null;
-  equipmentId: string | null;
-  switchFrom: string | null;
-}): Promise<string | null> {
-  const stamp = await getLocationStamp();
-  const now = new Date().toISOString();
-
-  if (options.switchFrom) {
-    const { error } = await supabase
-      .from('time_entries')
-      .update({
-        clock_out: now,
-        status: 'submitted',
-        clock_out_latitude: stamp?.latitude ?? null,
-        clock_out_longitude: stamp?.longitude ?? null,
-        clock_out_accuracy_m: stamp?.accuracy ?? null,
-      })
-      .eq('id', options.switchFrom);
-    if (error) return friendlyError(error.message);
-  }
-
-  const { error } = await supabase.from('time_entries').insert({
-    company_id: options.companyId,
-    employment_id: options.employmentId,
-    job_id: options.jobId,
-    cost_code_id: options.costCodeId,
-    equipment_id: options.equipmentId,
-    clock_in: now,
-    clock_in_latitude: stamp?.latitude ?? null,
-    clock_in_longitude: stamp?.longitude ?? null,
-    clock_in_accuracy_m: stamp?.accuracy ?? null,
-  });
-  if (error) {
-    const reason = friendlyError(error.message);
-    return options.switchFrom ? `You were clocked out, but clocking in failed: ${reason}` : reason;
-  }
-  return null;
+export interface PunchResult {
+  /** Refused by the database (not a signal problem). */
+  error: string | null;
+  /** Saved on the phone, waiting for signal. */
+  waiting: boolean;
 }
 
-/** Clocks out and sends the time to the office for approval. */
+async function saveAndSend(userId: string, punches: PendingPunch[]): Promise<PunchResult> {
+  await enqueue(userId, punches);
+  const before = (await getSyncState(userId)).problems.length;
+  const state = await syncPunches(userId);
+  const ids = new Set(punches.map((p) => p.entryId));
+  const newProblems = state.problems.slice(before);
+  return {
+    error: newProblems.length ? newProblems.map(friendlyError).join('\n') : null,
+    waiting: state.pending.some((p) => ids.has(p.entryId)),
+  };
+}
+
+/**
+ * Clocks in, using the phone's time. If `switchFrom` is given, that entry is
+ * clocked out at the same moment first, so switching jobs or tasks mid-day
+ * leaves no gap. Works with no signal (saved on the phone, sent later).
+ */
+export async function clockIn(options: {
+  userId: string;
+  companyId: string;
+  employmentId: string;
+  job: Job;
+  costCode: CostCode | null;
+  equipment: Equipment | null;
+  switchFrom: string | null;
+  labels: Omit<PunchLabels, 'job' | 'costCode' | 'equipment'>;
+}): Promise<PunchResult> {
+  const stamp = await getLocationStamp();
+  const at = new Date().toISOString();
+  const entryId = newEntryId();
+  const punches: PendingPunch[] = [];
+  if (options.switchFrom) punches.push({ kind: 'clock_out', entryId: options.switchFrom, at, stamp });
+  punches.push({
+    kind: 'clock_in',
+    entryId,
+    at,
+    companyId: options.companyId,
+    employmentId: options.employmentId,
+    jobId: options.job.id,
+    costCodeId: options.costCode?.id ?? null,
+    equipmentId: options.equipment?.id ?? null,
+    stamp,
+    labels: {
+      ...options.labels,
+      job: { number: options.job.number, name: options.job.name },
+      costCode: options.costCode ? { code: options.costCode.code, name: options.costCode.name } : null,
+      equipment: options.equipment ? { unit_number: options.equipment.unit_number, name: options.equipment.name } : null,
+    },
+  });
+  const result = await saveAndSend(options.userId, punches);
+  if (!result.error) await remindersAfterClockIn(at, options.job);
+  return result;
+}
+
+/** Clocks out and sends the time to the office for approval. Works with no signal. */
 export async function clockOut(options: {
+  userId: string;
   entryId: string;
   breakMinutes: number;
   notes: string;
-}): Promise<string | null> {
+}): Promise<PunchResult> {
   const stamp = await getLocationStamp();
-  const { error } = await supabase
-    .from('time_entries')
-    .update({
-      clock_out: new Date().toISOString(),
-      status: 'submitted',
-      break_minutes: options.breakMinutes,
-      notes: options.notes.trim() || null,
-      clock_out_latitude: stamp?.latitude ?? null,
-      clock_out_longitude: stamp?.longitude ?? null,
-      clock_out_accuracy_m: stamp?.accuracy ?? null,
-    })
-    .eq('id', options.entryId);
-  return error ? friendlyError(error.message) : null;
+  const result = await saveAndSend(options.userId, [
+    {
+      kind: 'clock_out',
+      entryId: options.entryId,
+      at: new Date().toISOString(),
+      breakMinutes: options.breakMinutes,
+      notes: options.notes,
+      stamp,
+    },
+  ]);
+  if (!result.error) await remindersAfterClockOut();
+  return result;
 }

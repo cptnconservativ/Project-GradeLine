@@ -2,6 +2,8 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { AuthProvider, useAuth } from '@/lib/auth';
+// Registers the job site alert's background task when the app loads.
+import '@/lib/reminders';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -24,6 +26,8 @@ function RootNavigator() {
         <Stack.Screen name="crew" />
         <Stack.Screen name="crew-clock-in" />
         <Stack.Screen name="crew-clock-out" />
+        <Stack.Screen name="reminders" />
+        <Stack.Screen name="schedule" />
       </Stack.Protected>
       {/* Signed-out screens */}
       <Stack.Protected guard={!session}>
