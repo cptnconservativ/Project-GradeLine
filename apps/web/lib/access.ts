@@ -11,6 +11,8 @@ export interface Access {
   roles: Map<string, string>;
   canManage: (companyId: string) => boolean;
   canSupervise: (companyId: string) => boolean;
+  /** Company admins (and org admins): add people, roles, logins. */
+  canAdmin: (companyId: string) => boolean;
 }
 
 /**
@@ -36,5 +38,6 @@ export async function getAccess(supabase: Supabase): Promise<Access | null> {
     roles,
     canManage: (id) => isOrgAdmin || ["admin", "office"].includes(roles.get(id) ?? ""),
     canSupervise: (id) => isOrgAdmin || ["admin", "office", "foreman"].includes(roles.get(id) ?? ""),
+    canAdmin: (id) => isOrgAdmin || roles.get(id) === "admin",
   };
 }

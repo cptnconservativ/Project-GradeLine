@@ -13,11 +13,16 @@ export async function signIn(_previous: SignInState, formData: FormData): Promis
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error?.code === "user_banned") {
+    return { error: "Your login is switched off. Ask the office if you still work here." };
+  }
   if (error) {
     return { error: "That email and password didn't match. Try again." };
   }
 
+  // Temporary password from the People page: pick their own first.
+  if (data.user?.user_metadata?.must_change_password) redirect("/account");
   redirect("/");
 }
 

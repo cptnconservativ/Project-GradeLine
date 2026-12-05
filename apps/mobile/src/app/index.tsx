@@ -128,6 +128,9 @@ export default function ClockScreen() {
           <Pressable onPress={() => router.push('/reminders')} hitSlop={12}>
             <Text style={styles.link}>Reminders</Text>
           </Pressable>
+          <Pressable onPress={() => router.push('/change-password')} hitSlop={12}>
+            <Text style={styles.link}>Password</Text>
+          </Pressable>
           <Pressable onPress={() => supabase.auth.signOut()} hitSlop={12}>
             <Text style={styles.link}>Sign out</Text>
           </Pressable>

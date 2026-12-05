@@ -2,7 +2,7 @@ import Link from "next/link";
 import { signOut } from "./login/actions";
 
 /** Top bar on every signed-in page: app name, main links and Sign out. */
-export function SiteHeader({ current }: { current: "dashboard" | "timesheets" | "payroll" | "jobs" | "schedule" | "imports" }) {
+export function SiteHeader({ current }: { current: "dashboard" | "timesheets" | "payroll" | "jobs" | "schedule" | "people" | "imports" | "account" }) {
   const link = (href: string, label: string, active: boolean) => (
     <Link
       href={href}
@@ -23,9 +23,16 @@ export function SiteHeader({ current }: { current: "dashboard" | "timesheets" | 
         {link("/payroll", "Payroll", current === "payroll")}
         {link("/jobs", "Jobs", current === "jobs")}
         {link("/schedule", "Schedule", current === "schedule")}
+        {link("/people", "People", current === "people")}
         {link("/imports", "Imports", current === "imports")}
       </nav>
-      <form action={signOut} className="ml-auto">
+      <Link
+        href="/account"
+        className={`ml-auto text-sm ${current === "account" ? "font-semibold text-slate-900" : "text-slate-600 hover:underline"}`}
+      >
+        My account
+      </Link>
+      <form action={signOut}>
         <button className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm">Sign out</button>
       </form>
     </header>

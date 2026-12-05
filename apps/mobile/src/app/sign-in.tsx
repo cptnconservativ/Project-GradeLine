@@ -30,7 +30,11 @@ export default function SignInScreen() {
       password,
     });
     setBusy(false);
-    if (signInError) setError("That email and password didn't match. Try again.");
+    if (signInError?.code === 'user_banned') {
+      setError('Your login is switched off. Ask the office if you still work here.');
+    } else if (signInError) {
+      setError("That email and password didn't match. Try again.");
+    }
     // On success the layout switches to the clock screen automatically.
   }
 

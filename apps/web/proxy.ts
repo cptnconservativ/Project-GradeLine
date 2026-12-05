@@ -45,6 +45,15 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(homeUrl);
   }
 
+  // Still on a temporary password from the People page: pick a new one first.
+  const mustChange = Boolean((data?.claims?.user_metadata as { must_change_password?: boolean } | undefined)?.must_change_password);
+  if (signedIn && mustChange && !request.nextUrl.pathname.startsWith("/account")) {
+    const accountUrl = request.nextUrl.clone();
+    accountUrl.pathname = "/account";
+    accountUrl.search = "";
+    return NextResponse.redirect(accountUrl);
+  }
+
   return response;
 }
 
