@@ -101,8 +101,7 @@ async function TimesheetView({ searchParams }: Pick<PageProps<"/timesheets">, "s
         Overtime: hours over 40 in the workweek ({company.time_zone.replace("America/", "")} time),{" "}
         {overtimeMode === "combined"
           ? "counting hours at both companies together."
-          : "counted separately for each company."}{" "}
-        Confirm this setting with your CPA before payroll goes live.
+          : "counted separately for each company."}
         {!canApprove && " You can view this company's time; only office staff and admins can approve it."}
       </p>
 

@@ -25,7 +25,7 @@
 
 ## 1. Who does what
 
-Everyone signs in with their own email and password. What a person can see and do depends on their **role at each company**. Someone who works for both PEI and Boom has a role at each.
+Everyone signs in with their own email and password. What a person can see and do depends on their **role at each company**. Field crews work for one company. Office staff and owners who handle both PEI and Boom have a role at each.
 
 | Role | Who | Can do |
 |---|---|---|
@@ -86,7 +86,7 @@ Use it to answer "Who's working where right now?" without calling around. If som
 
 Below the boxes is one card per person, with their regular and overtime hours for the week and each shift: day, in, out, unpaid break, hours, job, task (cost code), machine and any note from the employee.
 
-> **Overtime setting:** right now overtime is counted **separately for each company**. Someone who works 30 hours for PEI and 20 for Boom gets no overtime. GradeLine can count both companies together instead. **Confirm with your CPA which one is right** before payroll goes live.
+> **Overtime:** hours over 40 in the Sunday-to-Saturday workweek, counted for each company on its own. Each employee works for only one company, so there's nothing to add up between PEI and Boom.
 
 ### Warnings in the "Check" column
 
@@ -343,7 +343,7 @@ The workweek ends **Saturday night**.
 5. Check each person's **Regular / Overtime**. Anything surprising, such as overtime for someone who doesn't usually get it, or very low hours? Ask the foreman now, not after the paycheck.
 6. Tell the payroll processor the week is closed.
 
-**Monday or Tuesday: payroll processor exports**
+**Monday, after the week is closed: payroll processor exports**
 
 1. **Payroll** (opens on last week). Start with **PEI**.
 2. Fill in any **QuickBooks names** marked **Needed**.
@@ -376,7 +376,7 @@ For the first two payroll periods, the pilot crews clock in on **both** Buildert
 | **Someone leaves** | Admin | Make them inactive in QuickBooks, and ask the admin or developer to turn off their GradeLine login. Their past time stays. |
 | **New job** | Office | Add the job in QuickBooks, then re-run the **QuickBooks lists import**. Make sure the job gets a **map location** before crews clock in (see section 11). |
 | **Holidays for next year** | Office | **Schedule** page → *Company holidays*. |
-| **Before the first real payroll** | Owner + CPA | Confirm the overtime setting (each company separately, or combined). Confirm the payroll item names (*Hourly Rate*, *Overtime Rate*) match QuickBooks. |
+| **Before the first real payroll** | Payroll processor | Test the payroll file on a **copy** of each company file until a few weeks match (section 4). The payroll items *Hourly Rate* and *Overtime Rate* already match QuickBooks. |
 
 ---
 

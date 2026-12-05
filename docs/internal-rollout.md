@@ -61,7 +61,7 @@ Organization (the ownership group: one login, one admin console)
 |---|---|
 | Employee of PEI works a PEI job | Normal: time goes to PEI payroll and the PEI job |
 | Employee of PEI works a Boom job | Time stays on **PEI payroll** (the employer). PEI bills Boom at **PEI's standard price list**, as for any client. In GradeLine, Boom is a **customer of PEI**, and the work is a PEI job (usually T&M) linked to the Boom job |
-| Person employed by both companies | Two employment records. When clocking in, the job determines which company pays. Overtime is calculated **per employer** by default, with an option to combine hours, because related companies under common control can count as joint employers under the FLSA. **Confirm the treatment with your CPA** |
+| Person employed by both companies | Two employment records. When clocking in, the job determines which company pays. Overtime is calculated **per employer**. *Decided Dec 2026: each employee works for only one company, so hours are never combined.* (A combine option exists in the code if that ever changes.) |
 | Equipment owned by PEI used on a Boom job | Equipment hours go on the PEI job and are billed at PEI's equipment rates on its price list |
 
 **Price lists (Phase 1 for T&M, used in Phase 2 billing):** each company keeps its own rate sheet, with labor classes (operator, laborer, foreman, carpenter, truck driver…) and equipment rates (hour/day, with or without operator). Approved time and equipment hours on a T&M job are priced from the sheet automatically, giving a ready-to-review T&M invoice for Boom or any outside client. Because work between the companies is billed like any other client, there are **no special intercompany accounting entries**.
@@ -146,7 +146,7 @@ Both companies run project tracking and all timekeeping in Buildertrend. GradeLi
 | **Punch lists and warranty** | Closeout and warranty claims | Phase 3 |
 
 ### 3.4 South Dakota, devices and payroll rules
-- **Overtime:** South Dakota has no state overtime law beyond the federal FLSA, so overtime is **over 40 hours in a workweek**, with no daily overtime and no required meal breaks for adults. Rules are configured per company so other states can be added. *Confirm with the CPA.*
+- **Overtime:** South Dakota has no state overtime law beyond the federal FLSA, so overtime is **over 40 hours in a workweek**, with no daily overtime and no required meal breaks for adults. Rules are configured per company so other states can be added. Workweek is **Sunday to Saturday** for both companies.
 - **Company-paid personal phones:** no device management needed. GradeLine must:
   - track location **only while clocked in** (GPS stamp at clock in/out plus geofence while on the clock), never off the clock;
   - show employees what is collected, with a written **location policy** acknowledged in the app at first login;
@@ -164,7 +164,7 @@ This replaces Phases 0–2 of [roadmap.md](./roadmap.md) for now. The commercial
 ### Phase 0: Setup and data gathering (weeks 0–4)
 - [ ] Find the **Buildertrend renewal date** and notice period, set the cutover date, and export Buildertrend data (§2B)
 - [ ] Write the **location and phone policy** (§3.4) and get employee acknowledgment
-- [ ] Confirm overtime treatment for employees who work for both companies with the CPA (§2.2)
+- [x] Overtime treatment: each employee works for one company; overtime per company, Sunday–Saturday workweek, week closed Monday (Dec 2026)
 - [ ] Install the QuickBooks Web Connector on the machine hosting each company's Desktop file; test sending timesheet data into a **copy** of each company file
 - [ ] Collect for **each company**: employee list (name, phone, role, pay type, rate, crew), cost-code / phase list, QuickBooks type and version, payroll provider, active job list, equipment list (PEI), sub list (Boom)
 - [ ] Collect samples: current timesheets, a daily report, a pay application, a permit, an 811 ticket, a SWPPP inspection form
