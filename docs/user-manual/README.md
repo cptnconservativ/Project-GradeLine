@@ -2,7 +2,7 @@
 
 **For the office manager and the payroll processor at PEI and Boom Construction**
 
-> **Preliminary: December 2026.** This manual covers the GradeLine features built so far. Every screenshot uses **made-up demo people and jobs** (Sam Operator, Prairie View, and so on), not real employees or customers. Some steps will change before go-live. The [Not in GradeLine yet](#11-not-in-gradeline-yet-and-what-to-do-instead) section lists what still has to be done another way.
+> **Preliminary: December 2026.** This manual covers the GradeLine features built so far. Every screenshot uses **made-up demo people and jobs** (Sam Operator, Prairie View, and so on), not real employees or customers. Some steps will change before go-live. The [Not in GradeLine yet](#12-not-in-gradeline-yet-and-what-to-do-instead) section lists what still has to be done another way.
 >
 > **QuickBooks warning:** the payroll file GradeLine makes has **not yet been tested against the real PEI and Boom QuickBooks company files**. Until it has been, import it only into a **copy** of the company file. See [section 4](#4-payroll-export-to-quickbooks-desktop).
 
@@ -14,12 +14,13 @@
 4. [Payroll export to QuickBooks Desktop](#4-payroll-export-to-quickbooks-desktop)
 5. [QuickBooks lists: employees, customers and jobs](#5-quickbooks-lists-employees-customers-and-jobs)
 6. [Jobs and schedules](#6-jobs-and-schedules)
-7. [What the crews see on their phones](#7-what-the-crews-see-on-their-phones)
-8. [Workflows: day by day and week by week](#8-workflows)
-9. [Fixing mistakes](#9-fixing-mistakes)
-10. [Questions and problems](#10-questions-and-problems)
-11. [Not in GradeLine yet, and what to do instead](#11-not-in-gradeline-yet-and-what-to-do-instead)
-12. [Printable weekly payroll checklist](#12-printable-weekly-payroll-checklist)
+7. [People and logins](#7-people-and-logins)
+8. [What the crews see on their phones](#8-what-the-crews-see-on-their-phones)
+9. [Workflows: day by day and week by week](#9-workflows)
+10. [Fixing mistakes](#10-fixing-mistakes)
+11. [Questions and problems](#11-questions-and-problems)
+12. [Not in GradeLine yet, and what to do instead](#12-not-in-gradeline-yet-and-what-to-do-instead)
+13. [Printable weekly payroll checklist](#13-printable-weekly-payroll-checklist)
 
 ---
 
@@ -32,7 +33,7 @@ Everyone signs in with their own email and password. What a person can see and d
 | **Field** | Operators, laborers, carpenters | Clock themselves in and out on the phone. See their crew's 3-week schedule. |
 | **Foreman** | Foremen, superintendents | Everything Field can, plus clock their crew in and out, see the crew's time on the web, add schedule items, log rain days and upload job files. **Cannot approve time.** |
 | **Office** | Office manager, payroll processor | Everything a foreman can, plus **approve, send back and correct time**, **export payroll**, **import QuickBooks lists**, and see costs on schedules. |
-| **Admin** | Owners, the person who sets up GradeLine | Everything Office can, plus add people and change roles (done by the developer until that screen is built). |
+| **Admin** | Owners, the person who sets up GradeLine | Everything Office can, plus **add people, make logins, change roles and reset passwords** on the People page. |
 
 A PEI-only person never sees Boom data, and a Boom-only person never sees PEI data. The database enforces this, not just the screens.
 
@@ -53,7 +54,9 @@ The menu across the top:
 | **Payroll** | Send approved weeks to QuickBooks |
 | **Jobs** | Job list. Each job has plans, permits, documents, a schedule and labor hours |
 | **Schedule** | 3-week look-ahead for every job, printable for the trailer wall |
+| **People** | Who works at each company, their role, crew and login (admins make changes; office can look) |
 | **Imports** | Bring in QuickBooks lists and Buildertrend exports |
+| **My account** (top right) | Change your own password |
 
 ### Dashboard
 
@@ -96,10 +99,11 @@ These are not errors. They're things worth a second look before you approve.
 |---|---|---|
 | **Clocked in 0.3 mi from the job** / **Clocked out … from the job** | The phone was away from the job site when they punched. Could be the yard, the gas station, or a job whose map pin is wrong. | Approve if it makes sense; ask the foreman if not. |
 | **No GPS at clock-in** | Location was off or the phone couldn't get a fix | Usually fine; mention it if it happens a lot |
-| **No task (cost code)** | They didn't pick a task | Ask the foreman which task, and add it in QuickBooks after import (see [section 11](#11-not-in-gradeline-yet-and-what-to-do-instead)) |
+| **No task (cost code)** | They didn't pick a task | Ask the foreman which task, then pick it with **Edit** |
 | **Over 12 hours in one shift** | A long day, or a forgotten clock-out | Check with the foreman |
 | **Still clocked in after 14 hours** | Almost certainly forgot to clock out | [Fix the clock-out](#forgot-to-clock-out) |
 | **Clock-in made with no signal (time from the phone's clock)** | They punched with no signal. The phone saved the time and sent it later. | Normally fine. The time comes from the phone's own clock. |
+| **Added by the office (no phone punch)** | The office typed in the whole shift (see [Adding a missing shift](#adding-a-missing-shift)) | Check the reason under the job, then approve |
 
 Shifts a foreman punched for someone say **"Clocked in by (foreman's name)"** under the job.
 
@@ -126,19 +130,32 @@ On the employee's phone:
 
 When it's sorted out (fix the times with **Edit** if needed), click **Approve** on that shift. **A sent-back shift holds up that person's whole week for payroll until it's approved.**
 
-### Correcting times (Edit)
+### Correcting a shift (Edit)
 
-**Edit** changes the clock-in, clock-out or unpaid break. A **reason is required**. The reason is kept with the shift, and the old times are kept in the history.
+**Edit** changes the clock-in, clock-out, unpaid break, **job, task (cost code) and machine**. A **reason is required**. The reason is kept with the shift, and the old values are kept in the history.
 
 ![Editing a shift's times, with a reason](images/web-timesheet-edit.png)
 
 - Leaving **Clock out** blank means "still on the clock".
 - Adding a clock-out to a shift that is still open finishes it, ready to approve.
-- The job, task and machine **can't be changed here yet**. See [section 11](#11-not-in-gradeline-yet-and-what-to-do-instead).
+- Only this company's jobs, tasks and machines are offered. A shift can't be moved to the other company (see [Someone clocked in at the wrong company](#someone-clocked-in-at-the-wrong-company)).
+- A shift can't overlap another shift for the same person. GradeLine says which shift is in the way.
+
+### Adding a missing shift
+
+When someone forgot to clock in at all, click **+ Add a missing shift** above the cards. Pick the person, date, start and end, job, task, machine and break, and write a reason (for example, what the foreman confirmed).
+
+![Adding a missing shift](images/web-add-shift.png)
+
+- If the end time is earlier than the start, GradeLine takes it that the shift ran past midnight.
+- The shift is marked **Added by the office (no phone punch)**, shows who added it, and waits for approval like any other shift.
+- Shifts can't overlap: if the person already has time then, GradeLine says so and nothing is saved.
+
+![The added shift, waiting for approval](images/web-added-shift.png)
 
 ### Locked time
 
-After a week is exported to payroll, its shifts show **Exported** and **Locked**. Nobody can change them until the export is undone. See [section 9](#9-fixing-mistakes).
+After a week is exported to payroll, its shifts show **Exported** and **Locked**. Nobody can change them until the export is undone. See [section 10](#10-fixing-mistakes).
 
 ![An exported week: every shift is locked](images/web-timesheets-exported.png)
 
@@ -271,9 +288,87 @@ The **Schedule** menu is the **3-week look-ahead** for every job, by crew or by 
 
 Rain days and holidays: foremen and office can log a **rain or lost day** on a job's calendar, and work moves to the next work day. Company holidays are at the bottom of the Schedule page.
 
+### Adding and editing jobs (office and admin)
+
+On **Jobs**, click **+ New job** next to the company. On a job page, click **Edit job**. Active jobs with no map location are flagged in the job list: clock-ins there can't be checked.
+
+![The job list with + New job](images/web-jobs.png)
+
+| Field | Notes |
+|---|---|
+| **Company** | Chosen when the job is added; it can't be changed later. PEI work for Boom goes on a **PEI job whose customer is Boom**. |
+| **Job number, Name** | The number must be new for that company. |
+| **Customer** | Pick from the list, or type a new name to add a customer. |
+| **Status** | Crews see **Active** and **Scheduled** jobs on their phones. |
+| **QuickBooks Customer:Job** | Exactly as in QuickBooks, for example *Example Homes:Lot 16 Prairie View*. Payroll needs it. |
+| **Address** | For people. GradeLine doesn't look up addresses. |
+| **Map location** | What clock-ins are checked against. In Google Maps, right-click the spot and click the numbers at the top to copy them, then paste. A Google Maps link from the address bar works too. Standing on the site, **Use this device's location** fills it in. GradeLine shows the spot it read, with a **check it on the map** link. |
+| **Job site radius (feet)** | How far from the pin still counts as on the site. 500 ft suits a house lot; use more for a subdivision or a road job. |
+
+![Adding a job with a pasted Google Maps link](images/web-job-new.png)
+
+The job page then shows the job site under the title, next to the **Edit job** button (see the job page picture above).
+
 ---
 
-## 7. What the crews see on their phones
+## 7. People and logins
+
+**People** lists everyone at each company: sign-in email, phone, role, crew, labor class and QuickBooks name. **Company admins** (and the owner) make changes. **Office** staff can look but not change. Foremen and field crews don't see this page.
+
+![The People page (Boom admin)](images/web-people.png)
+
+### Adding a person
+
+1. **+ Add a person**. Enter their name, **email** (they sign in with it), cell phone, hire date, role, crew and labor class.
+2. **Add person**. GradeLine makes their login and shows a **temporary password**, like *Silo-Pickup-Meadow-7373*.
+3. Hand it to them in person or by text. **It's shown only once.** If it's lost, use **Reset password**.
+
+![A new person and their temporary password](images/web-people-add.png)
+
+The first time they sign in, on the phone or the web, GradeLine asks them to pick their own password (at least 10 characters) before anything else.
+
+![First sign-in on the phone](images/phone-pick-password.png)
+
+If the email already has a GradeLine login (someone moving from PEI to Boom), they're simply added here and keep their password.
+
+Then, as for any new hire: add them in QuickBooks, re-run the **QuickBooks lists import** and link their roster name (section 5).
+
+### Roles
+
+| Role | Pick for |
+|---|---|
+| **Field** | Clocks in and out on the phone |
+| **Foreman** | Also clocks the crew in and fixes crew time |
+| **Office** | Also approves time, runs payroll, manages jobs |
+| **Admin** | Also adds people and changes roles |
+
+**+ Add a crew** adds a crew name to pick for people. Foremen see their crew on the phone.
+
+### Changing someone (Edit)
+
+**Edit** on a row changes name, sign-in email, phone, hire date, role, crew and labor class.
+
+![Editing a person](images/web-people-edit.png)
+
+You can't change your own role or switch yourself off; another admin has to. Name, email and password changes for someone who also works at the other company need the owner.
+
+### Forgotten password
+
+**Reset password** on their row gives them a new temporary password. Their old one stops working, and they pick a new one when they sign in.
+
+### When someone leaves
+
+**Edit** → untick **Works here** → **Save**. They can't sign in any more (unless they still work at the other company). Their time and history stay. Tick it again if they come back. Make them inactive in QuickBooks as usual.
+
+### Your own password
+
+**My account** (top right) changes your password. On the phone it's **Password** at the top of the home screen.
+
+![My account, after signing in with a temporary password](images/web-account.png)
+
+---
+
+## 8. What the crews see on their phones
 
 You'll get questions from the field, so here is what they see. Crews install the GradeLine app and sign in once.
 
@@ -319,7 +414,7 @@ Clocking in and out works with **no signal**. The phone saves the punch with the
 
 ---
 
-## 8. Workflows
+## 9. Workflows
 
 Many shops have one person doing both jobs below. If PEI and Boom split them, the **office manager** keeps time clean during the week, and the **payroll processor** closes the week and runs payroll.
 
@@ -357,7 +452,7 @@ The workweek ends **Saturday night**.
 
 **After payday**
 
-- If someone says their hours are wrong, see [Fixing mistakes](#9-fixing-mistakes).
+- If someone says their hours are wrong, see [Fixing mistakes](#10-fixing-mistakes).
 
 ### C. During the pilot: GradeLine and Buildertrend side by side
 
@@ -372,15 +467,15 @@ For the first two payroll periods, the pilot crews clock in on **both** Buildert
 
 | When | Who | What |
 |---|---|---|
-| **New hire** | Admin, then office | Admin creates the GradeLine login. Add them in QuickBooks as usual, re-run the **QuickBooks lists import**, and link their roster name. |
-| **Someone leaves** | Admin | Make them inactive in QuickBooks, and ask the admin or developer to turn off their GradeLine login. Their past time stays. |
-| **New job** | Office | Add the job in QuickBooks, then re-run the **QuickBooks lists import**. Make sure the job gets a **map location** before crews clock in (see section 11). |
+| **New hire** | Admin, then office | Admin: **People → + Add a person**, and hand over the temporary password. Office: add them in QuickBooks as usual, re-run the **QuickBooks lists import**, and link their roster name. |
+| **Someone leaves** | Admin | **People → Edit →** untick **Works here**. Make them inactive in QuickBooks. Their past time stays. |
+| **New job** | Office | Add the job in QuickBooks. In GradeLine, **Jobs → + New job** (or re-run the **QuickBooks lists import** and then **Edit job**). Give it a **map location** before crews clock in (section 6). |
 | **Holidays for next year** | Office | **Schedule** page → *Company holidays*. |
 | **Before the first real payroll** | Payroll processor | Test the payroll file on a **copy** of each company file until a few weeks match (section 4). The payroll items *Hourly Rate* and *Overtime Rate* already match QuickBooks. |
 
 ---
 
-## 9. Fixing mistakes
+## 10. Fixing mistakes
 
 ### Forgot to clock out
 
@@ -388,13 +483,17 @@ For the first two payroll periods, the pilot crews clock in on **both** Buildert
 2. **Edit** → set **Clock out** to the real time (ask the foreman), add the break, and write a reason, e.g. "Forgot to clock out; foreman confirmed 5:30".
 3. **Save change**, then **Approve**.
 
+### Forgot to clock in at all
+
+**Timesheets → + Add a missing shift**, with a reason. See [Adding a missing shift](#adding-a-missing-shift).
+
 ### Wrong times on a shift
 
 Use **Edit** with a reason, as above. This works on waiting and approved shifts. Exported shifts are locked.
 
 ### Wrong job or task
 
-This can't be changed in GradeLine yet. **Send back** the shift with a note so the employee knows. Then either approve it as is and fix the job in QuickBooks after the import, or ask the developer to correct it. See [section 11](#11-not-in-gradeline-yet-and-what-to-do-instead).
+**Edit** the shift, pick the right job, task or machine, and write a reason. If you want the employee to know, **Send back** with a note first, then fix it and approve.
 
 ### A mistake found after exporting
 
@@ -412,7 +511,7 @@ PEI work for Boom goes on a **PEI job whose customer is Boom** (like *P-2603 War
 
 ---
 
-## 10. Questions and problems
+## 11. Questions and problems
 
 **The Export button is grey.**
 A name under **QuickBooks names to fill in** is marked **Needed**, or nobody is **Ready**. Check the message on the button.
@@ -427,7 +526,13 @@ A name in GradeLine didn't exactly match QuickBooks. In the copy of the company 
 They may have had no signal. Their punch is saved on their phone and will show up when it sends. Ask them to open the app and tap **Send now** when they have signal. Their phone shows the real clock-in time. If their phone shows "Some punches were not saved", the database refused the punch, for example because the office had already clocked them out. Fix it with **Edit**.
 
 **"Clocked in 3.1 mi from the job" on every punch at one job.**
-The job's map location is probably wrong or missing. See section 11.
+The job's map location is probably wrong or missing. Open the job, **Edit job**, and check the **Map location** with *check it on the map*.
+
+**Someone forgot their password.**
+An admin clicks **Reset password** on their row on **People** and hands over the new temporary password.
+
+**"Your login is switched off."**
+They're unticked as **Works here** at every company. An admin can tick it again on **People**.
 
 **I can't see the Payroll page.**
 Only **Office** and **Admin** roles can. Ask an admin.
@@ -440,23 +545,20 @@ It needs the installed app (not a test app) and location set to *Allow all the t
 
 ---
 
-## 11. Not in GradeLine yet, and what to do instead
+## 12. Not in GradeLine yet, and what to do instead
 
-These are known gaps in this early version. They're on the build list.
+These are known gaps in this early version.
 
 | Not yet | For now |
 |---|---|
-| **Adding a whole shift** that was never punched (forgot to clock in at all) | A foreman can clock them in on the crew screen when it's noticed. Otherwise, add the hours in QuickBooks after importing, and keep a note. |
-| **Changing a shift's job, task or machine** on the web | Send it back with a note, and fix it in QuickBooks after import, or ask the developer. |
-| **Adding people, logins and roles** on screen | An admin (or the developer) adds them. A self-invite is planned. |
-| **Creating or editing jobs** (number, address, map location, geofence) on screen | Jobs come in from the QuickBooks lists import. The developer sets the job number and map location until the job editor is built. |
+| **Moving a shift to the other company** (clocked in on a Boom job for PEI work) | Ask the developer. To avoid it, PEI work for Boom goes on a PEI job whose customer is Boom. |
 | **QuickBooks Online** export | QuickBooks Desktop only for now. QuickBooks Online comes with the move in about 18 months. |
 | **Pay rates and gross pay** | GradeLine sends hours only. QuickBooks keeps rates and figures pay. |
 | **Verified QuickBooks file** | Test on a copy of the company file until a few weeks match (section 4). |
 
 ---
 
-## 12. Printable weekly payroll checklist
+## 13. Printable weekly payroll checklist
 
 Week ending Saturday: ______________  Company: ☐ PEI ☐ Boom
 

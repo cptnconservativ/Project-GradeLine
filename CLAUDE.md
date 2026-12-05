@@ -4,7 +4,7 @@ GradeLine is an internal job-management and time-tracking app for two related So
 
 **The repo owner has limited development experience.** Explain what you changed and how to try it in plain language, keep the apps runnable after every change, make small commits, and never leave the project in a broken state. When a choice has real tradeoffs, ask before taking it.
 
-Plans: `docs/internal-rollout.md` (current plan), `docs/first-steps.md` (build order; Step 8 is the current work), `docs/setup-guide.md` (how the owner runs things).
+Plans: `docs/internal-rollout.md` (current plan), `docs/first-steps.md` (build order; Step 8 is the current work), `docs/setup-guide.md` (how the owner runs things), `docs/user-manual/README.md` (office manual with screenshots of fake demo data).
 
 ## Layout
 
@@ -17,6 +17,8 @@ Plans: `docs/internal-rollout.md` (current plan), `docs/first-steps.md` (build o
 | `apps/web/lib/payroll.ts`, `apps/web/app/payroll` | Payroll export screen: plans the week with core, records the export with the `record_payroll_export` database function (locks the time), undo |
 | `apps/web/lib/qb-import.ts` | QuickBooks lists import (IIF or Excel): employee roster, customers and jobs, service items. Never reads SSNs or pay |
 | `apps/web/lib/schedule.ts` | Loads a job's schedule (items, links, holidays, rain days) and runs `buildSchedule` from `packages/core/src/job-schedule.ts` (work-day calendar, CPM, crashing, PERT). Pages under `apps/web/app/jobs/[id]/schedule` and `apps/web/app/schedule` (look-ahead) |
+| `apps/web/app/people`, `supabase/functions/admin-users` | People page. Logins (temporary passwords, resets, sign-in email) go through the `admin-users` server function, the only code with the secret key; it asks the database (`can_admin_company`, `can_admin_person`) as the signed-in admin. Someone with no active employment can't sign in (`employments_sync_login` trigger) |
+| `apps/web/app/jobs/new`, `jobs/[id]/edit`, `packages/core/src/geo.ts` | Add/edit jobs; `parseLocation` reads pasted coordinates and Google Maps links (client code imports `@gradeline/core/geo`) |
 | `supabase/migrations` | Database schema as SQL migrations (Postgres + row-level security) |
 | `supabase/seed.sql` | **Fake** demo data for local dev and tests (password `gradeline-demo`) |
 | `supabase/tests/*.test.sql` | Database permission tests, run by `scripts/db-test.ts` |
@@ -27,7 +29,7 @@ Plans: `docs/internal-rollout.md` (current plan), `docs/first-steps.md` (build o
 - `pnpm check`: typecheck + lint + unit tests. Run before every commit.
 - `pnpm db:start` / `pnpm db:reset` / `pnpm db:test`: local Supabase (needs Docker), rebuild with seed data, run DB tests.
 - DB tests without Supabase: `DB_TEST_FRESH=1 DATABASE_URL=postgresql://… pnpm db:test` against an **empty** database.
-- `pnpm dev:web`, `pnpm dev:mobile`.
+- `pnpm dev:web`, `pnpm dev:mobile`. `pnpm exec supabase functions serve` if the local server function (People page) isn't running.
 
 ## Rules
 

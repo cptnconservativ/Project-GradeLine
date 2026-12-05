@@ -157,10 +157,22 @@ Sign in as `pei.office@example.com` and click **Payroll**. It opens on last week
 
 1. Click **Preview** to see what would be added and what already matches. Nothing is saved yet.
 2. Click **Import** to save. Importing the same file again just says everything is "already in"; it never renames or deletes anything.
-3. **Employees** go on a QuickBooks **roster** for that company. They do **not** get GradeLine logins (an admin still adds those). Each roster name is matched to a GradeLine person by name where possible; use the drop-down to link the rest. Linking sets the exact name used on payroll exports.
-4. **Customers and jobs** are added to GradeLine (a QuickBooks job like `Smith Farms:Shop Pad` becomes job *Shop Pad* for customer *Smith Farms*). New jobs have **no GPS location yet**: set it on the job before crews clock in there.
+3. **Employees** go on a QuickBooks **roster** for that company. They do **not** get GradeLine logins (an admin adds those on the People page). Each roster name is matched to a GradeLine person by name where possible; use the drop-down to link the rest. Linking sets the exact name used on payroll exports.
+4. **Customers and jobs** are added to GradeLine (a QuickBooks job like `Smith Farms:Shop Pad` becomes job *Shop Pad* for customer *Smith Farms*). New jobs have **no map location yet**: open the job, click **Edit job** and set it before crews clock in there.
 5. Social Security numbers, addresses and pay rates in the file are **never read**.
 6. The Excel column headings are a best guess until we see a real export; the IIF list export is the safer choice.
+
+### Try adding jobs, people and missing shifts
+
+- **Jobs → + New job** (office and admins): job number, customer, status, QuickBooks Customer:Job, address, and the **map location** crews' clock-ins are checked against. Paste coordinates or a Google Maps link, or use **Use this device's location** on site. **Edit job** on a job page changes it later.
+- **People** (sign in as `boom.admin@example.com`): **+ Add a person** makes a login and shows a **temporary password**. Sign in with it in a private window: GradeLine asks for a new password first. **Edit** changes role, crew and labor class; unticking **Works here** stops them signing in. **Reset password** gives a new temporary one. Office staff (`pei.office@example.com`) can look but not change anything. The owner (`owner@example.com`) is the admin for PEI in the demo.
+- **Timesheets → + Add a missing shift** (office): for someone who never clocked in. **Edit** on a shift now also changes its job, task and machine. Two shifts for the same person can't overlap.
+
+**The People page needs the login server function running.** `pnpm db:start` normally starts it. If adding a person says it *could not reach the login service*, run this in a second terminal and leave it open:
+
+```bash
+pnpm exec supabase functions serve
+```
 
 ---
 
@@ -224,10 +236,11 @@ Run these from the `Project-GradeLine` folder.
 | Web app shows "Missing Supabase settings" | Create `apps/web/.env.local` (Step 5), then restart `pnpm dev:web` |
 | Sign-in says the email and password don't match | Use a demo email from Step 6 with password `gradeline-demo`; if the database was wiped, run `pnpm db:reset` |
 | Port already in use | Another copy is already running. Close the other terminal, or restart your computer |
+| People page says it could not reach the login service | Run `pnpm exec supabase functions serve` in a second terminal (see Step 6) |
 | Anything else | Copy the full error message into Claude Code and ask |
 
 ---
 
 ## What's next
 
-The codebase is set up. Next, the GitHub, Apple and Google accounts in [first-steps.md](./first-steps.md) Step 3. When you're ready to put GradeLine online for real use, ask Claude to walk you through creating the **production** Supabase project and hosting. That step involves real employee data, so do it deliberately and not before the pilot plan is ready.
+The codebase is set up. Next, the GitHub, Apple and Google accounts in [first-steps.md](./first-steps.md) Step 3. When you're ready to put GradeLine online for real use, ask Claude to walk you through creating the **production** Supabase project and hosting. That includes deploying the login server function (`supabase functions deploy admin-users`); it gets its secret key from Supabase itself, never from the apps. That step involves real employee data, so do it deliberately and not before the pilot plan is ready.
