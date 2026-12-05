@@ -55,6 +55,8 @@ export interface TimesheetEntry {
   exportedRegularMinutes: number | null;
   exportedOvertimeMinutes: number | null;
   equipment: string | null;
+  equipmentId: string | null;
+  enteredByOffice: boolean;
   /** Local work date (YYYY-MM-DD) in the company's time zone. */
   workDate: string;
   workedMinutes: number;
@@ -82,7 +84,8 @@ export interface Timesheet {
 }
 
 const ENTRY_FIELDS = `
-  id, company_id, employment_id, job_id, clock_in, clock_out, break_minutes, status, notes, review_note, cost_code_id,
+  id, company_id, employment_id, job_id, clock_in, clock_out, break_minutes, status, notes, review_note, cost_code_id, equipment_id,
+  entered_by_office,
   exported_regular_minutes, exported_overtime_minutes, clock_in_offline, clock_out_offline,
   clock_in_latitude, clock_in_longitude, clock_in_accuracy_m,
   clock_out_latitude, clock_out_longitude, clock_out_accuracy_m,
@@ -111,6 +114,8 @@ interface EntryRow {
   notes: string | null;
   review_note: string | null;
   cost_code_id: string | null;
+  equipment_id: string | null;
+  entered_by_office: boolean;
   clock_in_latitude: number | null;
   clock_in_longitude: number | null;
   clock_in_accuracy_m: number | null;
@@ -141,6 +146,7 @@ interface EntryRow {
 
 /** "Clocked in by Luis Foreman" when someone else punched for this person (crew clock-in, office). */
 function punchedBy(r: EntryRow, userId: string): string | null {
+  if (r.entered_by_office) return `Added by ${r.creator?.full_name ?? "the office"}`;
   const inBy = r.created_by && r.created_by !== userId ? (r.creator?.full_name ?? "someone else") : null;
   const outBy = r.clock_out_by && r.clock_out_by !== userId ? (r.closer?.full_name ?? "someone else") : null;
   if (inBy && outBy && inBy === outBy) return `Clocked in and out by ${inBy}`;
@@ -275,6 +281,8 @@ export async function loadTimesheet(
       exportedRegularMinutes: r.exported_regular_minutes,
       exportedOvertimeMinutes: r.exported_overtime_minutes,
       equipment: r.equipment?.unit_number ?? null,
+      equipmentId: r.equipment_id,
+      enteredByOffice: r.entered_by_office,
       workDate: localDate(r.clock_in, tz),
       workedMinutes: r.clock_out ? workedMinutes(r.clock_in, r.clock_out, r.break_minutes) : 0,
       overtimeMinutes: ot?.overtimeMinutes ?? 0,
@@ -292,6 +300,7 @@ export async function loadTimesheet(
         isOverheadJob: job?.job_type === "overhead",
         clockInOffline: r.clock_in_offline,
         clockOutOffline: r.clock_out_offline,
+        enteredByOffice: r.entered_by_office,
       }),
     });
   }
@@ -301,4 +310,41 @@ export async function loadTimesheet(
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return { companies, company, weekStart, overtimeMode, canApprove, employees };
+}
+
+/** Choices for adding a shift or changing its job, task or machine (one company). */
+export interface ShiftOptions {
+  people: { employmentId: string; name: string }[];
+  jobs: { id: string; label: string }[];
+  costCodes: { id: string; label: string }[];
+  equipment: { id: string; label: string }[];
+}
+
+export async function loadShiftOptions(supabase: Supabase, companyId: string): Promise<ShiftOptions> {
+  const [people, jobs, costCodes, equipment] = await Promise.all([
+    supabase
+      .from("employments")
+      .select("id, profiles(full_name)")
+      .eq("company_id", companyId)
+      .eq("active", true),
+    supabase
+      .from("jobs")
+      .select("id, number, name, status")
+      .eq("company_id", companyId)
+      .neq("status", "bidding")
+      .order("number", { nullsFirst: false }),
+    supabase.from("cost_codes").select("id, code, name").eq("company_id", companyId).eq("active", true).order("code"),
+    supabase.from("equipment").select("id, unit_number, name").eq("company_id", companyId).eq("active", true).order("unit_number"),
+  ]);
+  return {
+    people: ((people.data ?? []) as unknown as { id: string; profiles: { full_name: string } | null }[])
+      .map((p) => ({ employmentId: p.id, name: p.profiles?.full_name ?? "Unknown" }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    jobs: (jobs.data ?? []).map((j) => ({
+      id: j.id as string,
+      label: `${j.number ? `${j.number} ` : ""}${j.name}${j.status === "closed" || j.status === "complete" ? " (finished)" : ""}`,
+    })),
+    costCodes: (costCodes.data ?? []).map((c) => ({ id: c.id as string, label: `${c.code} ${c.name}` })),
+    equipment: (equipment.data ?? []).map((e) => ({ id: e.id as string, label: `${e.unit_number} ${e.name}` })),
+  };
 }

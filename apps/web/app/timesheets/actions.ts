@@ -1,7 +1,8 @@
 "use server";
 
-import { zonedTimeToUtc } from "@gradeline/core";
+import { addDays, zonedTimeToUtc } from "@gradeline/core";
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -15,7 +16,9 @@ export type ActionState = { error?: string; ok?: boolean } | undefined;
 
 function friendly(message: string): string {
   if (message.includes("office staff")) return message;
+  if (message.includes("overlaps another shift")) return message;
   if (message.includes("break_minutes")) return "The break is longer than the shift.";
+  if (message.includes("one_open") || message.includes("already on the clock")) return "That person is already on the clock. Clock them out first.";
   if (message.includes("clock_out") && message.includes("check")) return "Clock out must be after clock in.";
   return `Could not save: ${message}`;
 }
@@ -111,18 +114,78 @@ export async function updateEntry(_prev: ActionState, formData: FormData): Promi
 
   // Adding a clock-out to an open entry finishes it; removing it reopens the entry.
   const status = !clockOut ? "open" : current.status === "open" ? "submitted" : current.status;
-  const { error } = await supabase
-    .from("time_entries")
-    .update({
-      clock_in: clockIn,
-      clock_out: clockOut,
-      break_minutes: breakMinutes,
-      status,
-      review_note: `Time corrected: ${reason}`,
-    })
-    .eq("id", id);
+  const changes: Record<string, unknown> = {
+    clock_in: clockIn,
+    clock_out: clockOut,
+    break_minutes: breakMinutes,
+    status,
+    review_note: `Corrected: ${reason}`,
+  };
+  // Job, task and machine (the database keeps them within the shift's company).
+  if (formData.has("jobId")) {
+    const jobId = String(formData.get("jobId") ?? "");
+    if (!jobId) return { error: "Pick a job." };
+    changes.job_id = jobId;
+    changes.cost_code_id = String(formData.get("costCodeId") ?? "") || null;
+    changes.equipment_id = String(formData.get("equipmentId") ?? "") || null;
+  }
+  const { error } = await supabase.from("time_entries").update(changes).eq("id", id);
   if (error) return { error: friendly(error.message) };
 
   refresh();
   return { ok: true };
+}
+
+/**
+ * Adds a whole shift for someone who forgot to clock in at all. It's marked as
+ * entered by the office and waits for approval like any other shift. If the
+ * end time is earlier than the start, the shift ran past midnight.
+ */
+export async function addShift(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const get = (name: string) => String(formData.get(name) ?? "").trim();
+  const companyId = get("companyId");
+  const timeZone = get("timeZone");
+  const employmentId = get("employmentId");
+  const jobId = get("jobId");
+  const date = get("date");
+  const start = get("start");
+  const end = get("end");
+  const reason = get("reason");
+  const breakMinutes = Number(formData.get("breakMinutes") || 0);
+
+  if (!employmentId) return { error: "Pick the person." };
+  if (!jobId) return { error: "Pick the job." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) {
+    return { error: "Enter the date, start time and end time." };
+  }
+  if (!Number.isInteger(breakMinutes) || breakMinutes < 0) return { error: "Break must be whole minutes." };
+  if (!reason) return { error: "Add a reason (who confirmed the hours)." };
+
+  let clockIn: string;
+  let clockOut: string;
+  try {
+    clockIn = zonedTimeToUtc(`${date}T${start}`, timeZone);
+    clockOut = zonedTimeToUtc(`${end <= start ? addDays(date, 1) : date}T${end}`, timeZone);
+  } catch {
+    return { error: "Enter a valid date and time." };
+  }
+  if (new Date(clockIn).getTime() > Date.now()) return { error: "That shift hasn't happened yet." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("time_entries").insert({
+    company_id: companyId,
+    employment_id: employmentId,
+    job_id: jobId,
+    cost_code_id: get("costCodeId") || null,
+    equipment_id: get("equipmentId") || null,
+    clock_in: clockIn,
+    clock_out: clockOut,
+    break_minutes: breakMinutes,
+    status: "submitted",
+    entered_by_office: true,
+    review_note: `Added by the office: ${reason}`,
+  });
+  if (error) return { error: friendly(error.message) };
+
+  redirect(`/timesheets?company=${encodeURIComponent(companyId)}&week=${date}`);
 }

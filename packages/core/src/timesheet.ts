@@ -13,7 +13,8 @@ export type TimesheetFlag =
   | "off_site_in" // clock-in GPS stamp outside the job's geofence
   | "off_site_out"
   | "no_location" // no GPS stamp at clock-in
-  | "offline"; // punched with no signal: the time came from the phone's clock
+  | "offline" // punched with no signal: the time came from the phone's clock
+  | "office_entry"; // the office added the whole shift by hand (no phone punch)
 
 export interface FlagInputEntry {
   clockIn: string;
@@ -26,6 +27,8 @@ export interface FlagInputEntry {
   site: { latitude: number; longitude: number; radiusMeters: number } | null;
   /** Shop / Yard and similar jobs have no site to check against. */
   isOverheadJob?: boolean;
+  /** The office added this shift by hand: there is no phone punch or GPS to check. */
+  enteredByOffice?: boolean;
   /** Punches recorded on the phone with no signal and sent later. */
   clockInOffline?: boolean;
   clockOutOffline?: boolean;
@@ -59,7 +62,9 @@ export function timesheetFlags(entry: FlagInputEntry, now: Date = new Date()): F
     flags.push({ flag: "no_cost_code", message: "No task (cost code)" });
   }
 
-  if (!entry.isOverheadJob) {
+  if (entry.enteredByOffice) {
+    flags.push({ flag: "office_entry", message: "Added by the office (no phone punch)" });
+  } else if (!entry.isOverheadJob) {
     const inCheck = checkSite(entry.clockInLocation, entry.site);
     if (inCheck.kind === "no_location") {
       flags.push({ flag: "no_location", message: "No GPS at clock-in" });

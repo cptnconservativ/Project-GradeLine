@@ -107,6 +107,11 @@ reset role;
 
 -- Clock the crew out ----------------------------------------------------------
 reset role;
+-- Make it a long day: drop their earlier (switched-from) shifts so the open
+-- one can start 9 hours ago without overlapping them.
+delete from public.time_entries
+where employment_id in ('e0000000-0000-4000-8000-000000000010', 'e0000000-0000-4000-8000-000000000009')
+  and status <> 'open';
 update public.time_entries set clock_in = now() - interval '9 hours'
 where employment_id = 'e0000000-0000-4000-8000-000000000010' and status = 'open';
 update public.time_entries set clock_in = now() - interval '10 minutes'

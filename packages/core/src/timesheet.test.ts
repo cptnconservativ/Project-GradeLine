@@ -29,6 +29,11 @@ describe("timesheetFlags", () => {
     expect(timesheetFlags({ ...base, clockInOffline: true, clockOutOffline: true })[0]!.message).toContain("Clock-in and clock-out");
   });
 
+  it("marks shifts the office added, instead of GPS warnings", () => {
+    expect(kinds({ ...base, enteredByOffice: true, clockInLocation: null, clockOutLocation: null })).toEqual(["office_entry"]);
+    expect(kinds({ ...base, enteredByOffice: true, costCodeId: null })).toEqual(["no_cost_code", "office_entry"]);
+  });
+
   it("flags a missing cost code", () => {
     expect(kinds({ ...base, costCodeId: null })).toEqual(["no_cost_code"]);
   });
