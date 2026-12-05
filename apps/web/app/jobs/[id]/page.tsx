@@ -1,9 +1,10 @@
-import { formatHoursMinutes, workedMinutes } from "@gradeline/core";
+import { FEET_PER_METER, formatHoursMinutes, formatLocation, workedMinutes } from "@gradeline/core";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { getAccess } from "@/lib/access";
 import { FILE_CATEGORIES, formatBytes } from "@/lib/job-files";
+import { jobTypeLabel } from "@/lib/jobs";
 import { loadJobSchedule } from "@/lib/schedule";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "../../site-header";
@@ -40,6 +41,7 @@ interface JobRow {
   address: string | null;
   latitude: number | null;
   longitude: number | null;
+  geofence_radius_m: number;
   notes: string | null;
   qb_customer_job: string | null;
   customers: { name: string } | null;
@@ -65,7 +67,7 @@ async function Job({ params }: Pick<PageProps<"/jobs/[id]">, "params">) {
   const { data } = await supabase
     .from("jobs")
     .select(
-      "id, company_id, number, name, status, job_type, address, latitude, longitude, notes, qb_customer_job, customers(name), companies(name, short_name, color)",
+      "id, company_id, number, name, status, job_type, address, latitude, longitude, geofence_radius_m, notes, qb_customer_job, customers(name), companies(name, short_name, color)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -136,6 +138,11 @@ async function Job({ params }: Pick<PageProps<"/jobs/[id]">, "params">) {
             {job.companies?.short_name}
           </span>
           {job.number} {job.name}
+          {canManage && (
+            <Link href={`/jobs/${job.id}/edit`} className="ml-auto rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold">
+              Edit job
+            </Link>
+          )}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           <span className="capitalize">{job.status.replace("_", " ")}</span>
@@ -154,6 +161,14 @@ async function Job({ params }: Pick<PageProps<"/jobs/[id]">, "params">) {
           )}
         </p>
         {job.qb_customer_job && <p className="text-xs text-slate-500">QuickBooks: {job.qb_customer_job}</p>}
+        <p className="text-xs text-slate-500">
+          {job.job_type && `${jobTypeLabel(job.job_type)} · `}
+          {job.latitude !== null && job.longitude !== null ? (
+            `Job site: ${formatLocation({ latitude: Number(job.latitude), longitude: Number(job.longitude) })}, within ${Math.round((job.geofence_radius_m * FEET_PER_METER) / 10) * 10} ft`
+          ) : (
+            <span className="font-medium text-amber-800">No map location yet: clock-ins at this job can&apos;t be checked{canManage ? " (Edit job to add it)" : ""}</span>
+          )}
+        </p>
       </div>
 
       <Card title={`Plans and documents (${files.length})`}>

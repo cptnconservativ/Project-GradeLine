@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { getAccess } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "../site-header";
 
@@ -26,6 +27,7 @@ interface JobRow {
   name: string;
   status: string;
   address: string | null;
+  latitude: number | null;
   customers: { name: string } | null;
   job_files: { count: number }[];
   schedule_items: { count: number }[];
@@ -40,10 +42,11 @@ async function JobList() {
     supabase.from("companies").select("id, name, short_name, color").order("name"),
     supabase
       .from("jobs")
-      .select("id, company_id, number, name, status, address, customers(name), job_files(count), schedule_items(count)")
+      .select("id, company_id, number, name, status, address, latitude, customers(name), job_files(count), schedule_items(count)")
       .order("number"),
   ]);
   const jobs = (jobsResult.data ?? []) as unknown as JobRow[];
+  const access = await getAccess(supabase);
 
   return (
     <>
@@ -58,6 +61,14 @@ async function JobList() {
                 {company.short_name}
               </span>
               {company.name} ({companyJobs.length})
+              {access?.canManage(company.id) && (
+                <Link
+                  href={`/jobs/new?company=${company.id}`}
+                  className="ml-auto rounded-md bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white"
+                >
+                  + New job
+                </Link>
+              )}
             </h2>
             <div className="overflow-hidden rounded-lg bg-white shadow-sm">
               <table className="w-full text-left text-sm">
@@ -80,6 +91,9 @@ async function JobList() {
                           {job.name}
                         </Link>
                         {job.address && <div className="text-xs text-slate-500">{job.address}</div>}
+                        {job.latitude === null && ["active", "scheduled"].includes(job.status) && (
+                          <div className="text-xs font-medium text-amber-800">No map location: clock-ins can&apos;t be checked</div>
+                        )}
                       </td>
                       <td className="px-4 py-2">{job.customers?.name}</td>
                       <td className="px-4 py-2 capitalize">{job.status.replace("_", " ")}</td>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSite, distanceMeters, formatDistance } from "./geo";
+import { checkSite, distanceMeters, formatDistance, formatLocation, parseLocation } from "./geo";
 
 // Fake job sites near Sioux Falls (same as the demo data).
 const prairieView = { latitude: 43.4812, longitude: -96.7894 };
@@ -57,5 +57,34 @@ describe("formatDistance", () => {
   it("uses miles for longer distances", () => {
     expect(formatDistance(3862)).toBe("2.4 mi");
     expect(formatDistance(40_000)).toBe("25 mi");
+  });
+});
+
+describe("parseLocation", () => {
+  const pv = { latitude: 43.4813, longitude: -96.7893 };
+  it("reads typed coordinates", () => {
+    expect(parseLocation("43.4813, -96.7893")).toEqual(pv);
+    expect(parseLocation(" 43.4813 -96.7893 ")).toEqual(pv);
+    expect(parseLocation("(43.4813,-96.7893)")).toEqual(pv);
+    expect(parseLocation("43.4813° N, 96.7893° W")).toEqual(pv);
+  });
+  it("reads Google and Apple Maps links", () => {
+    expect(parseLocation("https://www.google.com/maps/@43.4813,-96.7893,17z")).toEqual(pv);
+    expect(parseLocation("https://www.google.com/maps/search/?api=1&query=43.4813%2C-96.7893")).toEqual(pv);
+    expect(parseLocation("https://maps.google.com/?q=43.4813,-96.7893")).toEqual(pv);
+    expect(
+      parseLocation("https://www.google.com/maps/place/Sioux+Falls/@43.5,-96.7,12z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d43.4813!4d-96.7893"),
+    ).toEqual(pv);
+    expect(parseLocation("https://maps.apple.com/?ll=43.4813,-96.7893&z=16")).toEqual(pv);
+  });
+  it("refuses things that aren't a location", () => {
+    expect(parseLocation("")).toBeNull();
+    expect(parseLocation("8514 S Bluestem Ave, Sioux Falls, SD")).toBeNull();
+    expect(parseLocation("123 456")).toBeNull();
+    expect(parseLocation("0, 0")).toBeNull();
+    expect(parseLocation("https://maps.app.goo.gl/AbCdEf")).toBeNull();
+  });
+  it("formats a point for display", () => {
+    expect(formatLocation(pv)).toBe("43.4813, -96.7893");
   });
 });
