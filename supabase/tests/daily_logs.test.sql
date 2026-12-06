@@ -14,6 +14,20 @@ values ('d1000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-0000000
 select tests.assert_equal(
   (select submitted_at is null from public.daily_logs where id = 'd1000000-0000-4000-8000-000000000001'), true,
   'a new log always starts as a draft');
+
+-- The phone writes a log and reads its id back in one step (insert ... returning).
+select tests.login_as('aa000000-0000-4000-8000-000000000009'); -- Drew
+create temp table new_log on commit drop as
+with made as (
+  insert into public.daily_logs (company_id, job_id, log_date, author_employment_id)
+  values ('c0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001', '2026-11-29',
+          'e0000000-0000-4000-8000-000000000009')
+  returning id
+)
+select id from made;
+select tests.assert_equal((select count(*) from new_log)::int, 1, 'the writer gets the new log back as it is written');
+delete from public.daily_logs where id = (select id from new_log);
+select tests.login_as('aa000000-0000-4000-8000-000000000004'); -- Sam
 insert into public.daily_log_people (log_id, company_id, employment_id)
 values ('d1000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000004');
 select tests.assert_refused($$

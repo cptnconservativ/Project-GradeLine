@@ -179,6 +179,18 @@ export default function ClockScreen() {
         <Text style={styles.scheduleLinkText}>📅  Schedule: next 3 weeks</Text>
         <Text style={styles.chevron}>›</Text>
       </Pressable>
+      <Pressable
+        style={styles.scheduleLink}
+        onPress={() =>
+          // On the clock: straight to today's log for that job. Otherwise pick the job.
+          openEntry?.job_id && !offline
+            ? router.push({ pathname: '/daily-log', params: { jobId: openEntry.job_id, daysBack: '0' } })
+            : router.push('/daily-logs')
+        }
+        accessibilityRole="button">
+        <Text style={styles.scheduleLinkText}>📝  Daily log</Text>
+        <Text style={styles.chevron}>›</Text>
+      </Pressable>
       {rejected.length > 0 && (
         <View style={styles.warning}>
           <Text style={styles.warningTitle}>

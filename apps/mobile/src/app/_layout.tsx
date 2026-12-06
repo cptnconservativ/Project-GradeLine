@@ -49,6 +49,8 @@ function RootNavigator() {
         <Stack.Screen name="crew" />
         <Stack.Screen name="crew-clock-in" />
         <Stack.Screen name="crew-clock-out" />
+        <Stack.Screen name="daily-logs" />
+        <Stack.Screen name="daily-log" />
         <Stack.Screen name="reminders" />
         <Stack.Screen name="schedule" />
       </Stack.Protected>

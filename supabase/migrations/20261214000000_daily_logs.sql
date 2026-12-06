@@ -117,8 +117,16 @@ alter table public.daily_logs enable row level security;
 alter table public.daily_log_people enable row level security;
 alter table public.daily_log_photos enable row level security;
 
+-- The writer and supervisors are checked on the row itself too, so the app can
+-- read a new log back in the same step that writes it (can_see_daily_log
+-- can't find a row that's still being inserted).
 create policy "see own, listed or supervised logs" on public.daily_logs
-  for select to authenticated using (public.can_see_daily_log(id));
+  for select to authenticated
+  using (
+    public.is_my_employment(author_employment_id)
+    or public.can_supervise_company(company_id)
+    or public.can_see_daily_log(id)
+  );
 -- You write logs as yourself, at a company you work for.
 create policy "write your own log" on public.daily_logs
   for insert to authenticated

@@ -48,6 +48,14 @@
         {
           "color": "#0F172A"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "GradeLine uses your photos only when you add a picture to a daily log.",
+          "cameraPermission": "GradeLine uses the camera only when you take a picture for a daily log.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {
