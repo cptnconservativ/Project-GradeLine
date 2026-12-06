@@ -1,3 +1,4 @@
+import { LOCATION_POLICY } from "@gradeline/core";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getAccess } from "@/lib/access";
@@ -36,19 +37,30 @@ interface EmploymentRow {
   profiles: { full_name: string; email: string | null; phone: string | null; is_org_admin: boolean } | null;
 }
 
+function agreedDate(at: string | undefined, timeZone: string): string | null {
+  return at ? new Date(at).toLocaleDateString("en-US", { timeZone }) : null;
+}
+
 const ROLE_ORDER = ["admin", "office", "foreman", "field"];
 
 async function PeopleList() {
   await connection();
   const supabase = await createClient();
   const access = await getAccess(supabase);
-  const [companiesResult, employmentsResult, crewsResult] = await Promise.all([
-    supabase.from("companies").select("id, name, short_name, color").order("name"),
+  const [companiesResult, employmentsResult, crewsResult, agreementsResult] = await Promise.all([
+    supabase.from("companies").select("id, name, short_name, color, time_zone").order("name"),
     supabase
       .from("employments")
       .select("id, company_id, user_id, role, labor_class, crew_id, qb_employee_name, hired_on, active, profiles(full_name, email, phone, is_org_admin)"),
     supabase.from("crews").select("id, company_id, name").eq("active", true).order("name"),
+    supabase
+      .from("location_policy_acknowledgments")
+      .select("user_id, acknowledged_at")
+      .eq("policy_version", LOCATION_POLICY.version),
   ]);
+  const agreedOn = new Map(
+    ((agreementsResult.data ?? []) as { user_id: string; acknowledged_at: string }[]).map((a) => [a.user_id, a.acknowledged_at]),
+  );
   const companies = (companiesResult.data ?? []).filter((c) => access?.canManage(c.id as string));
   if (companies.length === 0) return <p className="text-slate-700">Only office staff and admins can see the People page.</p>;
   const employments = (employmentsResult.data ?? []) as unknown as EmploymentRow[];
@@ -76,6 +88,7 @@ async function PeopleList() {
             hiredOn: e.hired_on ?? "",
             active: e.active,
             isMe: e.user_id === access?.userId,
+            policyAgreedOn: agreedDate(agreedOn.get(e.user_id), company.time_zone as string),
           }))
           .sort(
             (a, b) =>
@@ -125,7 +138,8 @@ async function PeopleList() {
       })}
       <p className="text-xs text-slate-500">
         Switching someone off keeps their time and history but stops them signing in (unless they still work at the other
-        company). QuickBooks names are linked on the Imports page.
+        company). QuickBooks names are linked on the Imports page. &ldquo;Location policy&rdquo; shows when each person agreed, on
+        their phone, to what GradeLine records about their location (asked before their first clock-in).
       </p>
     </>
   );

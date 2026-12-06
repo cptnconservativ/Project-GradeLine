@@ -18,6 +18,8 @@ export interface Person {
   hiredOn: string;
   active: boolean;
   isMe: boolean;
+  /** Date they agreed to the current location policy on their phone, or null. */
+  policyAgreedOn: string | null;
 }
 
 type Crew = { id: string; name: string };
@@ -204,6 +206,11 @@ export function PersonRow({ person, crews, canAdmin }: { person: Person; crews: 
         <td className="px-4 py-2">
           {person.email}
           {person.phone && <div className="text-xs text-slate-500">{person.phone}</div>}
+          {person.policyAgreedOn ? (
+            <div className="text-xs text-slate-500">Location policy agreed {person.policyAgreedOn}</div>
+          ) : (
+            <div className="text-xs text-amber-800">Location policy: not yet</div>
+          )}
         </td>
         <td className="px-4 py-2">{roleLabel(person.role)}</td>
         <td className="px-4 py-2">{person.crewName}</td>

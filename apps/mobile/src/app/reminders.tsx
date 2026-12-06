@@ -130,6 +130,11 @@ export default function RemindersScreen() {
             <Text style={styles.note}>Needs the installed GradeLine app; it can&apos;t run in Expo Go.</Text>
           )}
         </View>
+
+        <Pressable style={styles.card} onPress={() => router.push('/location-policy')} accessibilityRole="button">
+          <Text style={styles.rowTitle}>What GradeLine records about your location ›</Text>
+          <Text style={styles.muted}>The location policy you agreed to.</Text>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );

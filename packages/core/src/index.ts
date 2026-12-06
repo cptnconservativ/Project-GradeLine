@@ -10,3 +10,4 @@ export * from "./schedule";
 export * from "./payroll-export";
 export * from "./qb-lists";
 export * from "./job-schedule";
+export * from "./location-policy";

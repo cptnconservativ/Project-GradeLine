@@ -372,6 +372,16 @@ You can't change your own role or switch yourself off; another admin has to. Nam
 
 You'll get questions from the field, so here is what they see. Crews install the GradeLine app and sign in once.
 
+### First sign-in: the location policy
+
+The first time someone signs in (after picking their own password, if they had a temporary one), the phone shows **what GradeLine records about their location**: one reading at clock-in, one at clock-out, nothing off the clock. They tap **I understand** before they can clock in. They can read it again any time under **Reminders**.
+
+![The location policy on the phone](images/phone-location-policy.png)
+
+On the **People** page, each person shows **Location policy agreed** with the date, or **Location policy: not yet** if they haven't signed in on the phone since it was added. If the policy wording ever changes, everyone is asked to agree again.
+
+> **Draft wording.** The owner should review the policy text (and an attorney, if wanted) before the pilot.
+
 ### Clocking in
 
 The home screen lists their jobs. They tap the job, pick the **task** (they can search, e.g. "sewer"), then the **machine** (or **No equipment**), and tap **Clock in**. The phone records one GPS reading at clock-in and one at clock-out. It never tracks location in between.
@@ -533,6 +543,9 @@ An admin clicks **Reset password** on their row on **People** and hands over the
 
 **"Your login is switched off."**
 They're unticked as **Works here** at every company. An admin can tick it again on **People**.
+
+**"Location policy: not yet" next to someone.**
+They haven't opened the phone app since signing in for the first time, or they tapped Sign out on the policy screen. Ask them to open GradeLine and read it. Foremen can still clock them in from the crew screen.
 
 **I can't see the Payroll page.**
 Only **Office** and **Admin** roles can. Ask an admin.
