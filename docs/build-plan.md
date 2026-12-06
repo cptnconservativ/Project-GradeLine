@@ -41,8 +41,8 @@ weeks of waiting (Apple's D-U-N-S number, for example), so start them early.
 | # | Bite | Done when | Status |
 |---|---|---|---|
 | A1 | **Location policy, agreed in the app** (§3.4) | On first sign-in the phone shows what GradeLine records and when; the person taps *I understand* before they can clock in; the office sees who has agreed and when on the People page | **Done** (wording is a draft for the owner to review) |
-| A2 | **Daily logs** | A foreman fills in one log per job per day on the phone: weather, who was there (from the time clock), notes and photos; the office reads them on the job page | Next |
-| A3 | **Machine hours** (PEI) | The operator enters the hour meter at clock-out on a machine; the office sees hours per machine and a list of readings that don't make sense | |
+| A2 | **Daily logs** | Anyone writes a log per job per day on the phone; foremen and up pick who was on the crew (people on the clock there start ticked); weather from the National Weather Service at the job site; notes and a photo required; delays, visitors, deliveries and safety incidents optional; the office reads them on the job page | **Done** (needs signal to send; live weather untested until a real phone) |
+| A3 | **Machine hours** (PEI) | The operator enters the hour meter at clock-out on a machine; the office sees hours per machine and a list of readings that don't make sense | Next |
 | A4 | **811 locate tickets** (PEI) | Tickets on a job with number, dates, utilities and photos; the phone warns before clocking in on a job whose ticket has expired or is about to | |
 | A5 | **Go-live setup** 👤 + Claude | Production Supabase and Vercel accounts in the company's name, the login function deployed, the phone app on TestFlight and Google Play internal testing, a practice (staging) copy | |
 | A6 | 👤 **Pilot prep** | Real employee and job lists imported, pilot crews picked, the location policy reviewed by the owner (and an attorney if wanted), QuickBooks payroll file checked against a **copy** of each company file | |

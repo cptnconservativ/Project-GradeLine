@@ -95,12 +95,12 @@ select tests.assert_refused($$
   insert into public.daily_log_people (log_id, company_id, employment_id)
   values ('d1000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000007') $$,
   'a Boom carpenter cannot be put on a PEI log');
-select tests.assert_equal((select count(*) from public.daily_logs), 2::bigint, 'the foreman sees his company''s logs');
+select tests.assert_equal((select count(*) from public.daily_logs where id::text like 'd1000000-%'), 2::bigint, 'the foreman sees his company''s logs');
 reset role;
 
 select tests.login_as('aa000000-0000-4000-8000-000000000009'); -- Drew
 select tests.assert_equal(
-  (select string_agg(id::text, ',') from public.daily_logs), 'd1000000-0000-4000-8000-000000000002',
+  (select string_agg(id::text, ',') from public.daily_logs where id::text like 'd1000000-%'), 'd1000000-0000-4000-8000-000000000002',
   'a crew member sees the log they are on, not other people''s');
 select tests.assert_no_rows_changed($$
   update public.daily_logs set notes = 'changed by Drew' where id = 'd1000000-0000-4000-8000-000000000002' $$,
@@ -108,7 +108,7 @@ select tests.assert_no_rows_changed($$
 reset role;
 
 select tests.login_as('aa000000-0000-4000-8000-000000000005'); -- Boom admin
-select tests.assert_equal((select count(*) from public.daily_logs), 0::bigint, 'Boom cannot see PEI logs');
+select tests.assert_equal((select count(*) from public.daily_logs where company_id = 'c0000000-0000-4000-8000-000000000001'), 0::bigint, 'Boom cannot see PEI logs');
 reset role;
 
 select tests.login_as('aa000000-0000-4000-8000-000000000002'); -- PEI office

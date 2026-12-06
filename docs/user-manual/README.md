@@ -272,6 +272,7 @@ Employees go onto a **QuickBooks roster** for that company. The roster is **not*
 
 **Jobs** lists every job. Click one to see:
 
+- **Daily logs**: what the crews wrote on their phones each day, newest first (see [Daily logs](#daily-logs) in section 8).
 - **Plans and documents**: upload plans, permits, contracts and photos (up to 100 MB each). Everyone at that company can open them; only Office can delete them.
 - **Schedule**: what's coming up, and the finish date.
 - **Labor hours** by task.
@@ -412,6 +413,25 @@ Clocking in and out works with **no signal**. The phone saves the punch with the
 
 ![A punch waiting to send](images/phone-offline.png)
 
+### Daily logs
+
+Everyone can write a **daily log** from the phone's home screen (**📝 Daily log**). On the clock, it opens straight to today's log for that job; otherwise they pick **Today** or **Yesterday** and the job. There is one log per person per job per day.
+
+- **Weather** fills in by itself from the National Weather Service, at the **job's** map location (not the phone's). **Update weather** looks again. A job with no map location gets no weather: add one with **Edit job**.
+- **Who was on the crew**: foremen, office and admins tick the people who were there. Everyone on the clock at that job that day starts ticked; **Show everyone** lists the rest of the company. Anyone else's log covers just themselves.
+- **Notes** and **at least one photo** are required (**Take photo** or **From phone**). The log won't send without them.
+- **Delays, visitors, deliveries and safety incidents** are optional.
+
+After **Send daily log**, the office sees it on the job page. The writer can open it again and **Save changes**. Daily logs need signal to send.
+
+| Pick the job | Weather | Crew | Notes and photos |
+|---|---|---|---|
+| ![](images/phone-daily-log-jobs.png) | ![](images/phone-daily-log-top.png) | ![](images/phone-daily-log-crew.png) | ![](images/phone-daily-log-notes.png) |
+
+On the web, open the job: **Daily logs** shows the last 60 days, with the crew, weather, notes, optional items and photos (click a photo to open it full size). Foremen and office see every log at their company; a crew member sees their own and any log that lists them.
+
+![Daily logs on a job page](images/web-daily-logs.png)
+
 ### Schedule and reminders
 
 - **Schedule: next 3 weeks** shows their crew's work by day, with red for critical-path items. It works with no signal from the last copy saved.
@@ -546,6 +566,9 @@ They're unticked as **Works here** at every company. An admin can tick it again 
 
 **"Location policy: not yet" next to someone.**
 They haven't opened the phone app since signing in for the first time, or they tapped Sign out on the policy screen. Ask them to open GradeLine and read it. Foremen can still clock them in from the crew screen.
+
+**A daily log says "This job has no map location yet" for the weather.**
+Open the job, **Edit job**, and add the **Map location**. The next log gets the weather.
 
 **I can't see the Payroll page.**
 Only **Office** and **Admin** roles can. Ask an admin.

@@ -9,10 +9,11 @@ import { loadJobSchedule } from "@/lib/schedule";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "../../site-header";
 import { deleteJobFile } from "../actions";
+import { DailyLogs } from "./daily-logs";
 import { FileUploader } from "./job-controls";
 
 /**
- * One job: details, plans and documents, schedule, and labor hours by cost
+ * One job: details, daily logs, plans and documents, schedule, and labor hours by cost
  * code (GradeLine time plus imported Buildertrend history) for job costing.
  */
 export default function JobPage(props: PageProps<"/jobs/[id]">) {
@@ -45,7 +46,7 @@ interface JobRow {
   notes: string | null;
   qb_customer_job: string | null;
   customers: { name: string } | null;
-  companies: { name: string; short_name: string; color: string } | null;
+  companies: { name: string; short_name: string; color: string; time_zone: string } | null;
 }
 
 interface FileRow {
@@ -67,7 +68,7 @@ async function Job({ params }: Pick<PageProps<"/jobs/[id]">, "params">) {
   const { data } = await supabase
     .from("jobs")
     .select(
-      "id, company_id, number, name, status, job_type, address, latitude, longitude, geofence_radius_m, notes, qb_customer_job, customers(name), companies(name, short_name, color)",
+      "id, company_id, number, name, status, job_type, address, latitude, longitude, geofence_radius_m, notes, qb_customer_job, customers(name), companies(name, short_name, color, time_zone)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -170,6 +171,12 @@ async function Job({ params }: Pick<PageProps<"/jobs/[id]">, "params">) {
           )}
         </p>
       </div>
+
+      <Card title="Daily logs">
+        <Suspense fallback={<p className="p-4 text-sm text-slate-500">Loading daily logs…</p>}>
+          <DailyLogs supabase={supabase} jobId={job.id} timeZone={job.companies?.time_zone ?? "America/Chicago"} />
+        </Suspense>
+      </Card>
 
       <Card title={`Plans and documents (${files.length})`}>
         <div className="flex flex-col gap-4 p-4">
